@@ -8,7 +8,7 @@ export function AppProvider({ children }) {
   const WALLET_ID = 'wallet1';
 
   const [displayCurrency, setDisplayCurrency] = useState('INR');
-  const [currentUser, setCurrentUser] = useState({ id: 'user1', display_name: 'Rahul' });
+  const [currentUser, setCurrentUser] = useState({ id: 'user1', display_name: 'Sachin' });
 
   const latestRate = useLiveQuery(
     () => db.exchangeRates.orderBy('effective_date').last(),

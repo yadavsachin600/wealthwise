@@ -15,11 +15,11 @@ export async function seedDatabase() {
   const walletId = 'wallet1';
   const now = new Date().toISOString();
 
-  await db.wallet.add({ id: walletId, name: 'Rahul & Sneha Family' });
+  await db.wallet.add({ id: walletId, name: 'Sachin & Kirti Family' });
 
   await db.users.bulkAdd([
-    { id: 'user1', wallet_id: walletId, display_name: 'Rahul', avatar_color: '#2563EB', birth_year: 1990 },
-    { id: 'user2', wallet_id: walletId, display_name: 'Sneha',  avatar_color: '#DB2777', birth_year: 1992 },
+    { id: 'user1', wallet_id: walletId, display_name: 'Sachin', avatar_color: '#2563EB', birth_year: 1990 },
+    { id: 'user2', wallet_id: walletId, display_name: 'Kirti',  avatar_color: '#DB2777', birth_year: 1992 },
   ]);
 
   await db.exchangeRates.add({
@@ -47,8 +47,8 @@ export async function seedDatabase() {
   ]);
 
   await db.income.bulkAdd([
-    { id:'i1', wallet_id:walletId, label:'Salary – Rahul',  income_type:'Salary',    owner:'Self',    currency:'INR', amount:180000, frequency:'Monthly', is_active:true, country:'IN', notes:'', created_at:now, updated_at:now },
-    { id:'i2', wallet_id:walletId, label:'Salary – Sneha',  income_type:'Salary',    owner:'Partner', currency:'INR', amount:120000, frequency:'Monthly', is_active:true, country:'IN', notes:'', created_at:now, updated_at:now },
+    { id:'i1', wallet_id:walletId, label:'Salary – Sachin',  income_type:'Salary',    owner:'Self',    currency:'INR', amount:180000, frequency:'Monthly', is_active:true, country:'IN', notes:'', created_at:now, updated_at:now },
+    { id:'i2', wallet_id:walletId, label:'Salary – Kirti',  income_type:'Salary',    owner:'Partner', currency:'INR', amount:120000, frequency:'Monthly', is_active:true, country:'IN', notes:'', created_at:now, updated_at:now },
     { id:'i3', wallet_id:walletId, label:'Rental Income',   income_type:'Rental',    owner:'Joint',   currency:'INR', amount:32000,  frequency:'Monthly', is_active:true, country:'IN', notes:'Flat in Pune', created_at:now, updated_at:now },
     { id:'i4', wallet_id:walletId, label:'US Consulting',   income_type:'Freelance', owner:'Self',    currency:'USD', amount:1200,   frequency:'Monthly', is_active:true, country:'US', notes:'', created_at:now, updated_at:now },
   ]);
@@ -162,9 +162,9 @@ export async function seedDatabase() {
   ]);
 
   await db.insurance.bulkAdd([
-    { id:'ins1', wallet_id:walletId, policy_name:'LIC Term Life',         insurer:'LIC',         policy_number:'', insurance_type:'Life',     currency:'INR', cover_amount:10000000, premium_amount:28000, frequency:'Annual', premium_due_date:'2026-03-15', policy_start_date:'2018-03-15', policy_end_date:'', insured_members:'Rahul',        linked_asset_id:null, country:'IN', status:'Active',   notes:'', created_at:now, updated_at:now },
-    { id:'ins2', wallet_id:walletId, policy_name:'Star Health Family',    insurer:'Star Health', policy_number:'', insurance_type:'Health',   currency:'INR', cover_amount:1000000,  premium_amount:32000, frequency:'Annual', premium_due_date:'2025-06-30', policy_start_date:'2020-06-30', policy_end_date:'', insured_members:'Rahul, Sneha', linked_asset_id:null, country:'IN', status:'Active',   notes:'', created_at:now, updated_at:now },
+    { id:'ins1', wallet_id:walletId, policy_name:'LIC Term Life',         insurer:'LIC',         policy_number:'', insurance_type:'Life',     currency:'INR', cover_amount:10000000, premium_amount:28000, frequency:'Annual', premium_due_date:'2026-03-15', policy_start_date:'2018-03-15', policy_end_date:'', insured_members:'Sachin',        linked_asset_id:null, country:'IN', status:'Active',   notes:'', created_at:now, updated_at:now },
+    { id:'ins2', wallet_id:walletId, policy_name:'Star Health Family',    insurer:'Star Health', policy_number:'', insurance_type:'Health',   currency:'INR', cover_amount:1000000,  premium_amount:32000, frequency:'Annual', premium_due_date:'2025-06-30', policy_start_date:'2020-06-30', policy_end_date:'', insured_members:'Sachin, Kirti', linked_asset_id:null, country:'IN', status:'Active',   notes:'', created_at:now, updated_at:now },
     { id:'ins3', wallet_id:walletId, policy_name:'HDFC ERGO Car',         insurer:'HDFC ERGO',   policy_number:'', insurance_type:'Vehicle',  currency:'INR', cover_amount:950000,   premium_amount:14500, frequency:'Annual', premium_due_date:'2025-08-20', policy_start_date:'2024-08-20', policy_end_date:'', insured_members:'',             linked_asset_id:'a3', country:'IN', status:'Due Soon', notes:'', created_at:now, updated_at:now },
-    { id:'ins4', wallet_id:walletId, policy_name:"US Renter's Insurance", insurer:'Lemonade',    policy_number:'', insurance_type:'Property', currency:'USD', cover_amount:30000,    premium_amount:180,   frequency:'Annual', premium_due_date:'2026-01-10', policy_start_date:'2023-01-10', policy_end_date:'', insured_members:'Rahul',        linked_asset_id:null, country:'US', status:'Active',   notes:'', created_at:now, updated_at:now },
+    { id:'ins4', wallet_id:walletId, policy_name:"US Renter's Insurance", insurer:'Lemonade',    policy_number:'', insurance_type:'Property', currency:'USD', cover_amount:30000,    premium_amount:180,   frequency:'Annual', premium_due_date:'2026-01-10', policy_start_date:'2023-01-10', policy_end_date:'', insured_members:'Sachin',        linked_asset_id:null, country:'US', status:'Active',   notes:'', created_at:now, updated_at:now },
   ]);
 }

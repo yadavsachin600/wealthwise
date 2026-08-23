@@ -32,16 +32,16 @@ import { QuickUpdateModal } from '../components/shared/QuickUpdateModal';
 import { C, FONT } from '../utils/constants';
 
 const INV_TYPE_COLORS = {
-  'Mutual Fund':   '#2563EB',
-  'ETF':           '#0EA472',
-  'Equity':        '#4F46E5',
-  'Fixed Income':  '#D97706',
-  'Fixed Deposit': '#2563EB',
-  'Pension':       '#7C3AED',
-  'NPS':           '#7C3AED',
-  'PPF':           '#D97706',
-  'Bonds':         '#94A3B8',
-  'REIT':          '#DB2777',
+  'Mutual Fund':   '#2563EB', // blue
+  'Equity':        '#7C3AED', // violet
+  'ETF':           '#0D9488', // teal
+  'Fixed Income':  '#D97706', // amber
+  'Fixed Deposit': '#0891B2', // cyan
+  'Pension':       '#DB2777', // rose
+  'NPS':           '#EA580C', // orange
+  'PPF':           '#65A30D', // olive
+  'Bonds':         '#64748B', // slate
+  'REIT':          '#C026D3', // fuchsia
 };
 
 const CARD = { background: C.surface, border: `1px solid ${C.border}`, borderRadius: 12, overflow: 'hidden' };
@@ -211,9 +211,9 @@ export default function Dashboard() {
       const v = toINR(inv.current_value, inv.currency, rate);
       m[inv.investment_type] = (m[inv.investment_type] || 0) + v;
     });
-    return Object.entries(m).map(([type, value]) => ({
-      name: type, value: Math.round(value), color: INV_TYPE_COLORS[type] || C.textSoft,
-    }));
+    return Object.entries(m)
+      .map(([type, value]) => ({ name: type, value: Math.round(value), color: INV_TYPE_COLORS[type] || C.textSoft }))
+      .sort((a, b) => b.value - a.value);
   }, [investments, rate]);
 
   // Safety net
@@ -289,7 +289,10 @@ export default function Dashboard() {
       })
       .filter(Boolean);
 
-    return [...emiRows, ...insRows, ...expRows].sort((a, b) => a.days - b.days).slice(0, 5);
+    return [...emiRows, ...insRows, ...expRows]
+      .filter(r => r.amount > 0)
+      .sort((a, b) => a.days - b.days)
+      .slice(0, 5);
   }, [liabilities, insurance, expenses, rate]);
 
   // Formatters
@@ -542,7 +545,7 @@ export default function Dashboard() {
               No goals yet — <span style={{ color: C.primary, cursor: 'pointer' }} onClick={() => navigate('/goals')}>add one</span>
             </div>
           ) : (
-            [...goals].sort((a, b) => (a.priority || 99) - (b.priority || 99)).slice(0, 4).map(g => {
+            [...goals].sort((a, b) => a.target_year - b.target_year).slice(0, 4).map(g => {
               const pct = Math.min(g.target_amount_inr > 0 ? (g.currentINR / g.target_amount_inr) * 100 : 0, 100);
               return (
                 <div key={g.id} style={{ marginBottom: 14, cursor: 'pointer' }} onClick={() => navigate('/goals', { state: { highlightId: g.id } })}>
@@ -597,13 +600,16 @@ export default function Dashboard() {
               {invByType.length === 0
                 ? <div style={{ fontFamily: FONT, fontSize: 12, color: C.textSoft }}>No investments</div>
                 : invByType.map(seg => (
-                    <div key={seg.name} style={{ display: 'flex', justifyContent: 'space-between', fontFamily: FONT }}>
-                      <span style={{ fontSize: 12, color: C.textSoft, display: 'flex', alignItems: 'center', gap: 5 }}>
-                        <span style={{ width: 7, height: 7, borderRadius: '50%', background: seg.color, display: 'inline-block', flexShrink: 0 }} />
+                    <div key={seg.name} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontFamily: FONT }}>
+                      <span style={{ fontSize: 12, color: C.textMid, display: 'flex', alignItems: 'center', gap: 6, fontWeight: 500 }}>
+                        <span style={{ width: 8, height: 8, borderRadius: '50%', background: seg.color, display: 'inline-block', flexShrink: 0 }} />
                         {seg.name}
                       </span>
-                      <span style={{ fontSize: 12, color: C.textMid }}>
-                        {fmts(seg.value)} · {totalInv > 0 ? `${Math.round(seg.value / totalInv * 100)}%` : '0%'}
+                      <span style={{ textAlign: 'right' }}>
+                        <span style={{ fontSize: 14, fontWeight: 600, color: C.text }}>{fmts(seg.value)}</span>
+                        <span style={{ fontSize: 12, color: C.textSoft, marginLeft: 6 }}>
+                          {totalInv > 0 ? `${Math.round(seg.value / totalInv * 100)}%` : '0%'}
+                        </span>
                       </span>
                     </div>
                   ))

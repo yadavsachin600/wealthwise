@@ -336,7 +336,7 @@ export default function Investments() {
 
         {/* Expanded transaction history */}
         {isExpanded && (
-          <div style={{ borderTop: `1px solid ${C.border}`, background: C.surfaceAlt }}>
+          <div style={{ borderTop: `1px solid ${C.border}`, background: C.surface, padding: '16px 18px 18px' }}>
             <TransactionHistory
               investmentId={inv.id}
               investmentType={inv.investment_type}

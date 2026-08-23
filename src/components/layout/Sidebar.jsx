@@ -61,7 +61,7 @@ export function Sidebar({ collapsed }) {
         <div style={{ width: 28, height: 28, borderRadius: 99, flexShrink: 0, background: `linear-gradient(135deg,${C.primary},${C.indigo})`, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700 }}>RS</div>
         {!collapsed && (
           <div>
-            <div style={{ fontFamily: FONT, fontSize: 12, fontWeight: 500, color: C.text }}>Rahul & Sneha</div>
+            <div style={{ fontFamily: FONT, fontSize: 12, fontWeight: 500, color: C.text }}>Sachin & Kirti</div>
             <div style={{ fontFamily: FONT, fontSize: 12, color: C.textSoft }}>Family Wallet</div>
           </div>
         )}

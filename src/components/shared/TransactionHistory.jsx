@@ -35,10 +35,11 @@ export function TransactionHistory({ investmentId, investmentType, currency }) {
   };
 
   return (
-    <div style={{ marginTop: 16 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-        <div style={{ fontFamily: FONT, fontSize: 12, fontWeight: 600, color: C.textSoft, textTransform: 'uppercase', letterSpacing: 0.5 }}>
-          Transaction History · {transactions.length} entries
+    <div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+        <div style={{ fontFamily: FONT, fontSize: 13, fontWeight: 600, color: C.text }}>
+          Transaction History
+          <span style={{ fontWeight: 500, color: C.textSoft, marginLeft: 6 }}>· {transactions.length} entries</span>
         </div>
         <Button label="+ Add Transaction" onClick={() => setShowForm(true)} variant="ghost" small />
       </div>
@@ -48,33 +49,33 @@ export function TransactionHistory({ investmentId, investmentType, currency }) {
           No transactions yet — add one to start tracking XIRR
         </div>
       ) : (
-        <div style={{ overflowX: 'auto' }}>
+        <div style={{ overflowX: 'auto', border: `1px solid ${C.borderLight}`, borderRadius: 8 }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
             <thead>
-              <tr style={{ borderBottom: `1px solid ${C.border}` }}>
+              <tr style={{ background: C.surfaceAlt, borderBottom: `1px solid ${C.border}` }}>
                 {['Date', 'Type', 'Amount', 'Units', 'Price/Unit', 'Notes', ''].map(h => (
-                  <th key={h} style={{ fontFamily: FONT, fontSize: 12, fontWeight: 600, color: C.textSoft, textAlign: 'left', padding: '6px 8px', textTransform: 'uppercase', letterSpacing: 0.4, whiteSpace: 'nowrap' }}>{h}</th>
+                  <th key={h} style={{ fontFamily: FONT, fontSize: 12, fontWeight: 600, color: C.textSoft, textAlign: 'left', padding: '9px 12px', textTransform: 'uppercase', letterSpacing: 0.4, whiteSpace: 'nowrap' }}>{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {transactions.map(tx => (
                 <tr key={tx.id} style={{ borderBottom: `1px solid ${C.borderLight}` }}>
-                  <td style={{ fontFamily: FONT, padding: '8px 8px', color: C.textMid, whiteSpace: 'nowrap' }}>{tx.date}</td>
-                  <td style={{ fontFamily: FONT, padding: '8px 8px' }}>
+                  <td style={{ fontFamily: FONT, padding: '9px 12px', color: C.textMid, whiteSpace: 'nowrap' }}>{tx.date}</td>
+                  <td style={{ fontFamily: FONT, padding: '9px 12px' }}>
                     <span style={{ background: (TYPE_COLOR[tx.type] || C.textSoft) + '18', color: TYPE_COLOR[tx.type] || C.textSoft, borderRadius: 4, padding: '2px 8px', fontSize: 12, fontWeight: 600 }}>
                       {tx.type}
                     </span>
                   </td>
-                  <td style={{ fontFamily: FONT, padding: '8px 8px', fontWeight: 600, color: C.text, whiteSpace: 'nowrap' }}>
+                  <td style={{ fontFamily: FONT, padding: '9px 12px', fontWeight: 600, color: C.text, whiteSpace: 'nowrap' }}>
                     {sym}{tx.amount.toLocaleString('en-IN')}
                   </td>
-                  <td style={{ fontFamily: FONT, padding: '8px 8px', color: C.textMid }}>{tx.units != null ? tx.units.toLocaleString() : '—'}</td>
-                  <td style={{ fontFamily: FONT, padding: '8px 8px', color: C.textMid }}>
+                  <td style={{ fontFamily: FONT, padding: '9px 12px', color: C.textMid }}>{tx.units != null ? tx.units.toLocaleString() : '—'}</td>
+                  <td style={{ fontFamily: FONT, padding: '9px 12px', color: C.textMid }}>
                     {tx.price_per_unit != null ? `${sym}${Number(tx.price_per_unit).toLocaleString('en-IN')}` : '—'}
                   </td>
-                  <td style={{ fontFamily: FONT, padding: '8px 8px', color: C.textSoft, maxWidth: 120, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{tx.notes || '—'}</td>
-                  <td style={{ padding: '8px 8px' }}>
+                  <td style={{ fontFamily: FONT, padding: '9px 12px', color: C.textSoft, maxWidth: 120, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{tx.notes || '—'}</td>
+                  <td style={{ padding: '9px 12px' }}>
                     <button onClick={() => setConfirmId(tx.id)} style={{ fontFamily: FONT, fontSize: 12, color: C.danger, background: 'none', border: 'none', cursor: 'pointer', padding: '2px 6px' }}>Delete</button>
                   </td>
                 </tr>
