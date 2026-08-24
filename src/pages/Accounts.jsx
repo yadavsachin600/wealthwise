@@ -148,10 +148,11 @@ export default function Accounts() {
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
         <Card>
           <div style={{ fontFamily: FONT, fontWeight: 600, fontSize: 14, color: C.text, marginBottom: 12 }}>Balance by Type</div>
-          {['Savings', 'Checking', 'NRE', 'NRO', 'Cash', 'Current', 'Other'].map(type => {
-            const typeAccts = accounts.filter(a => a.account_type === type);
-            if (!typeAccts.length) return null;
-            const typeBal = typeAccts.reduce((s, a) => s + toINR(a.balance, a.currency, rate), 0);
+          {['Savings', 'Checking', 'NRE', 'NRO', 'Cash', 'Current', 'Other']
+            .map(type => ({ type, typeBal: accounts.filter(a => a.account_type === type).reduce((s, a) => s + toINR(a.balance, a.currency, rate), 0) }))
+            .filter(({ typeBal }) => typeBal > 0)
+            .sort((a, b) => b.typeBal - a.typeBal)
+            .map(({ type, typeBal }) => {
             const pct = totalBal > 0 ? (typeBal / totalBal * 100).toFixed(0) : 0;
             return (
               <div key={type} style={{ marginBottom: 10 }}>
