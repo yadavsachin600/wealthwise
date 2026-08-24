@@ -41,7 +41,8 @@ export function AppShell() {
     e.target.value = '';
     try {
       await importDB(file);
-      toast.push('Data restored from backup — reload to see latest data');
+      toast.push('Data restored from backup — reloading…');
+      setTimeout(() => window.location.reload(), 800);
     } catch (err) {
       toast.push(`Import failed: ${err.message}`, 'error');
     }

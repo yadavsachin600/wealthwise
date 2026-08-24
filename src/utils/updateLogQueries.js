@@ -1,22 +1,26 @@
 import { toINR } from './currency';
 
 function valueAtDate(logs, entityId, fieldName, fallback, date) {
-  let best = fallback;
-  let bestTime = -Infinity;
+  const relevant = logs
+    .filter(log => log.entity_id === entityId && log.field_name === fieldName)
+    .sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+  if (!relevant.length) return fallback;
+
   const ts = date.getTime();
-  for (const log of logs) {
-    if (log.entity_id !== entityId || log.field_name !== fieldName) continue;
-    const t = new Date(log.created_at).getTime();
-    if (t <= ts && t > bestTime) {
-      best = log.new_value;
-      bestTime = t;
-    }
+  let best = null;
+  for (const log of relevant) {
+    if (new Date(log.created_at).getTime() <= ts) best = log.new_value;
+    else break;
   }
-  return best;
+  // Date is before this entity's first logged change — use the value just before that
+  // change instead of today's current value, so history isn't retroactively flattened.
+  return best !== null ? best : relevant[0].old_value;
 }
 
 function netWorthAt(logs, assets, accounts, investments, liabilities, rate, date) {
-  const a = assets.reduce((s, x) => s + toINR(valueAtDate(logs, x.id, 'current_value', x.current_value, date), x.currency, rate), 0);
+  const a = assets
+    .filter(x => x.include_in_net_worth !== false)
+    .reduce((s, x) => s + toINR(valueAtDate(logs, x.id, 'current_value', x.current_value, date), x.currency, rate), 0);
   const b = accounts.reduce((s, x) => s + toINR(valueAtDate(logs, x.id, 'balance', x.balance, date), x.currency, rate), 0);
   const c = investments.reduce((s, x) => s + toINR(valueAtDate(logs, x.id, 'current_value', x.current_value, date), x.currency, rate), 0);
   const d = liabilities.reduce((s, x) => s + toINR(valueAtDate(logs, x.id, 'outstanding', x.outstanding, date), x.currency, rate), 0);

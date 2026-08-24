@@ -531,24 +531,22 @@ export default function Dashboard() {
 
       </div>
 
-      {/* ── Row 3: Goals + Investments Overview ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
-
-        {/* Goals Progress */}
-        <div style={{ ...CARD, ...PAD }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-            <span style={{ fontFamily: FONT, fontWeight: 600, fontSize: 14, color: C.text }}>Goals Progress</span>
-            <span style={{ fontFamily: FONT, fontSize: 12, color: C.primary, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 3 }} onClick={() => navigate('/goals')}>View all <ArrowRight size={12} /></span>
+      {/* ── Row 3: Goals Progress (full width) ── */}
+      <div style={{ ...CARD, ...PAD }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+          <span style={{ fontFamily: FONT, fontWeight: 600, fontSize: 14, color: C.text }}>Goals Progress</span>
+          <span style={{ fontFamily: FONT, fontSize: 12, color: C.primary, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 3 }} onClick={() => navigate('/goals')}>View all <ArrowRight size={12} /></span>
+        </div>
+        {goals.length === 0 ? (
+          <div style={{ fontFamily: FONT, fontSize: 14, color: C.textSoft, textAlign: 'center', padding: '16px 0' }}>
+            No goals yet — <span style={{ color: C.primary, cursor: 'pointer' }} onClick={() => navigate('/goals')}>add one</span>
           </div>
-          {goals.length === 0 ? (
-            <div style={{ fontFamily: FONT, fontSize: 14, color: C.textSoft, textAlign: 'center', padding: '16px 0' }}>
-              No goals yet — <span style={{ color: C.primary, cursor: 'pointer' }} onClick={() => navigate('/goals')}>add one</span>
-            </div>
-          ) : (
-            [...goals].sort((a, b) => a.target_year - b.target_year).slice(0, 4).map(g => {
+        ) : (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(250px,1fr))', gap: '16px 24px' }}>
+            {[...goals].sort((a, b) => a.target_year - b.target_year).slice(0, 8).map(g => {
               const pct = Math.min(g.target_amount_inr > 0 ? (g.currentINR / g.target_amount_inr) * 100 : 0, 100);
               return (
-                <div key={g.id} style={{ marginBottom: 14, cursor: 'pointer' }} onClick={() => navigate('/goals', { state: { highlightId: g.id } })}>
+                <div key={g.id} style={{ cursor: 'pointer' }} onClick={() => navigate('/goals', { state: { highlightId: g.id } })}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 5 }}>
                     <span style={{ fontFamily: FONT, fontSize: 13, color: C.text, fontWeight: 500 }}>{g.icon} {g.name}</span>
                     <span style={{ fontFamily: FONT, fontSize: 12, color: C.textSoft, marginLeft: 8, whiteSpace: 'nowrap' }}>{g.target_year}</span>
@@ -560,71 +558,13 @@ export default function Dashboard() {
                   </div>
                 </div>
               );
-            })
-          )}
-        </div>
-
-        {/* Investments Overview */}
-        <div style={{ ...CARD, ...PAD }}>
-          <div style={{ fontFamily: FONT, fontWeight: 600, fontSize: 14, color: C.text, marginBottom: 10 }}>Investments Overview</div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 14 }}>
-            <div>
-              <div style={{ fontFamily: FONT, fontSize: 12, color: C.textSoft }}>Total Value</div>
-              <div style={{ fontFamily: FONT, fontSize: 22, fontWeight: 700, color: C.text }}>{fmts(totalInv)}</div>
-            </div>
-            <div style={{ textAlign: 'right' }}>
-              <div style={{ fontFamily: FONT, fontSize: 12, color: C.textSoft }}>Portfolio XIRR</div>
-              {portfolioXirr !== null
-                ? <div style={{ fontFamily: FONT, fontSize: 22, fontWeight: 700, color: portfolioXirr >= 0 ? C.accent : C.danger }}>
-                    {portfolioXirr >= 0 ? '+' : ''}{portfolioXirr}%
-                  </div>
-                : <div style={{ fontFamily: FONT, fontSize: 18, color: C.textSoft }}>—</div>
-              }
-            </div>
+            })}
           </div>
-          <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
-            <div style={{ position: 'relative', flexShrink: 0 }}>
-              <PieChart width={130} height={130}>
-                <Pie
-                  data={invByType.length ? invByType : [{ name: 'Empty', value: 1, color: C.borderLight }]}
-                  cx={65} cy={65} innerRadius={35} outerRadius={58}
-                  dataKey="value" stroke="none"
-                >
-                  {(invByType.length ? invByType : [{ color: C.borderLight }]).map((e, i) => (
-                    <Cell key={i} fill={e.color} />
-                  ))}
-                </Pie>
-              </PieChart>
-            </div>
-            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 7 }}>
-              {invByType.length === 0
-                ? <div style={{ fontFamily: FONT, fontSize: 12, color: C.textSoft }}>No investments</div>
-                : invByType.map(seg => (
-                    <div key={seg.name} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontFamily: FONT }}>
-                      <span style={{ fontSize: 12, color: C.textMid, display: 'flex', alignItems: 'center', gap: 6, fontWeight: 500 }}>
-                        <span style={{ width: 8, height: 8, borderRadius: '50%', background: seg.color, display: 'inline-block', flexShrink: 0 }} />
-                        {seg.name}
-                      </span>
-                      <span style={{ textAlign: 'right' }}>
-                        <span style={{ fontSize: 14, fontWeight: 600, color: C.text }}>{fmts(seg.value)}</span>
-                        <span style={{ fontSize: 12, color: C.textSoft, marginLeft: 6 }}>
-                          {totalInv > 0 ? `${Math.round(seg.value / totalInv * 100)}%` : '0%'}
-                        </span>
-                      </span>
-                    </div>
-                  ))
-              }
-            </div>
-          </div>
-          <div style={{ marginTop: 12, fontFamily: FONT, fontSize: 12, color: C.primary, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 3 }} onClick={() => navigate('/investments')}>
-            View all investments <ArrowRight size={12} />
-          </div>
-        </div>
-
+        )}
       </div>
 
-      {/* ── Row 4: Safety Net + Upcoming Payments + Retirement Summary ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 16 }}>
+      {/* ── Row 4: Safety Net + Retirement Summary ── */}
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
 
         {/* Safety Net */}
         <div style={{ ...CARD, ...PAD }}>
@@ -689,32 +629,6 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* Upcoming Payments */}
-        <div style={{ ...CARD, ...PAD }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-            <span style={{ fontFamily: FONT, fontWeight: 600, fontSize: 14, color: C.text }}>Upcoming Payments</span>
-            <span style={{ fontFamily: FONT, fontSize: 12, color: C.primary, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 3 }} onClick={() => navigate('/liabilities')}>View all <ArrowRight size={12} /></span>
-          </div>
-          {upcomingPayments.length === 0 ? (
-            <div style={{ fontFamily: FONT, fontSize: 14, color: C.textSoft, textAlign: 'center', padding: '16px 0' }}>No upcoming payments</div>
-          ) : (
-            upcomingPayments.map((p, i) => (
-              <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 0', borderBottom: i < upcomingPayments.length - 1 ? `1px solid ${C.borderLight}` : 'none' }}>
-                <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-                  <p.icon size={18} color={C.textSoft} />
-                  <div>
-                    <div style={{ fontFamily: FONT, fontSize: 13, color: C.text, fontWeight: 500 }}>{p.label}</div>
-                    <div style={{ fontFamily: FONT, fontSize: 12, color: p.days <= 7 ? C.danger : p.days <= 30 ? C.warn : C.textSoft }}>
-                      {p.days === 0 ? 'Today' : p.days === 1 ? 'Tomorrow' : `In ${p.days} days`}
-                    </div>
-                  </div>
-                </div>
-                <div style={{ fontFamily: FONT, fontSize: 13, fontWeight: 600, color: C.text }}>{fmts(p.amount)}</div>
-              </div>
-            ))
-          )}
-        </div>
-
         {/* Retirement Goal Summary */}
         <div style={{ ...CARD, ...PAD }}>
           <div style={{ fontFamily: FONT, fontWeight: 600, fontSize: 14, color: C.text, marginBottom: 16 }}>
@@ -770,7 +684,95 @@ export default function Dashboard() {
 
       </div>
 
-      {/* ── Row 5: Retirement Projection Chart ── */}
+      {/* ── Row 5: Upcoming Payments + Investments Overview ── */}
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+
+        {/* Upcoming Payments */}
+        <div style={{ ...CARD, ...PAD }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+            <span style={{ fontFamily: FONT, fontWeight: 600, fontSize: 14, color: C.text }}>Upcoming Payments</span>
+            <span style={{ fontFamily: FONT, fontSize: 12, color: C.primary, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 3 }} onClick={() => navigate('/liabilities')}>View all <ArrowRight size={12} /></span>
+          </div>
+          {upcomingPayments.length === 0 ? (
+            <div style={{ fontFamily: FONT, fontSize: 14, color: C.textSoft, textAlign: 'center', padding: '16px 0' }}>No upcoming payments</div>
+          ) : (
+            upcomingPayments.map((p, i) => (
+              <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 0', borderBottom: i < upcomingPayments.length - 1 ? `1px solid ${C.borderLight}` : 'none' }}>
+                <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+                  <p.icon size={18} color={C.textSoft} />
+                  <div>
+                    <div style={{ fontFamily: FONT, fontSize: 13, color: C.text, fontWeight: 500 }}>{p.label}</div>
+                    <div style={{ fontFamily: FONT, fontSize: 12, color: p.days <= 7 ? C.danger : p.days <= 30 ? C.warn : C.textSoft }}>
+                      {p.days === 0 ? 'Today' : p.days === 1 ? 'Tomorrow' : `In ${p.days} days`}
+                    </div>
+                  </div>
+                </div>
+                <div style={{ fontFamily: FONT, fontSize: 13, fontWeight: 600, color: C.text }}>{fmts(p.amount)}</div>
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Investments Overview */}
+        <div style={{ ...CARD, ...PAD }}>
+          <div style={{ fontFamily: FONT, fontWeight: 600, fontSize: 14, color: C.text, marginBottom: 10 }}>Investments Overview</div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 14 }}>
+            <div>
+              <div style={{ fontFamily: FONT, fontSize: 12, color: C.textSoft }}>Total Value</div>
+              <div style={{ fontFamily: FONT, fontSize: 22, fontWeight: 700, color: C.text }}>{fmts(totalInv)}</div>
+            </div>
+            <div style={{ textAlign: 'right' }}>
+              <div style={{ fontFamily: FONT, fontSize: 12, color: C.textSoft }}>Portfolio XIRR</div>
+              {portfolioXirr !== null
+                ? <div style={{ fontFamily: FONT, fontSize: 22, fontWeight: 700, color: portfolioXirr >= 0 ? C.accent : C.danger }}>
+                    {portfolioXirr >= 0 ? '+' : ''}{portfolioXirr}%
+                  </div>
+                : <div style={{ fontFamily: FONT, fontSize: 18, color: C.textSoft }}>—</div>
+              }
+            </div>
+          </div>
+          <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
+            <div style={{ position: 'relative', flexShrink: 0 }}>
+              <PieChart width={130} height={130}>
+                <Pie
+                  data={invByType.length ? invByType : [{ name: 'Empty', value: 1, color: C.borderLight }]}
+                  cx={65} cy={65} innerRadius={35} outerRadius={58}
+                  dataKey="value" stroke="none"
+                >
+                  {(invByType.length ? invByType : [{ color: C.borderLight }]).map((e, i) => (
+                    <Cell key={i} fill={e.color} />
+                  ))}
+                </Pie>
+              </PieChart>
+            </div>
+            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 7 }}>
+              {invByType.length === 0
+                ? <div style={{ fontFamily: FONT, fontSize: 12, color: C.textSoft }}>No investments</div>
+                : invByType.map(seg => (
+                    <div key={seg.name} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontFamily: FONT }}>
+                      <span style={{ fontSize: 12, color: C.textMid, display: 'flex', alignItems: 'center', gap: 6, fontWeight: 500 }}>
+                        <span style={{ width: 8, height: 8, borderRadius: '50%', background: seg.color, display: 'inline-block', flexShrink: 0 }} />
+                        {seg.name}
+                      </span>
+                      <span style={{ textAlign: 'right' }}>
+                        <span style={{ fontSize: 14, fontWeight: 600, color: C.text }}>{fmts(seg.value)}</span>
+                        <span style={{ fontSize: 12, color: C.textSoft, marginLeft: 6 }}>
+                          {totalInv > 0 ? `${Math.round(seg.value / totalInv * 100)}%` : '0%'}
+                        </span>
+                      </span>
+                    </div>
+                  ))
+              }
+            </div>
+          </div>
+          <div style={{ marginTop: 12, fontFamily: FONT, fontSize: 12, color: C.primary, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 3 }} onClick={() => navigate('/investments')}>
+            View all investments <ArrowRight size={12} />
+          </div>
+        </div>
+
+      </div>
+
+      {/* ── Row 6: Retirement Projection Chart ── */}
       {retirementGoal && retirementChartData.length > 1 && (
         <div style={{ ...CARD, ...PAD }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 16 }}>
