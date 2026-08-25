@@ -32,13 +32,14 @@ export default function Goals() {
   const { investments } = useInvestments(walletId);
   const { accounts } = useAccounts(walletId);
 
-  const [modal,    setModal]    = useState(null);
-  const [drawer,   setDrawer]   = useState(null);
-  const [confirm,  setConfirm]  = useState(false);
-  const [sortMode, setSortMode] = useState('custom'); // 'custom' | 'year' | 'amount'
-  const [dragId,   setDragId]   = useState(null);
+  const [modal,     setModal]     = useState(null);
+  const [drawerId,  setDrawerId]  = useState(null);
+  const [confirm,   setConfirm]   = useState(false);
+  const [sortMode,  setSortMode]  = useState('custom'); // 'custom' | 'year' | 'amount'
+  const [dragId,    setDragId]    = useState(null);
 
   const goals = computeGoals(rawGoals, goalLinks, investments, currentYear, rate, accounts, accountGoalLinks);
+  const drawer = drawerId ? goals.find(g => g.id === drawerId) || null : null;
 
   const sortGroup = (list) => {
     const arr = [...list];
@@ -80,7 +81,7 @@ export default function Goals() {
     const id = location.state?.highlightId;
     if (id) {
       const g = goals.find(x => x.id === id);
-      if (g) { setDrawer(g); navigate('/goals', { replace: true, state: {} }); }
+      if (g) { setDrawerId(g.id); navigate('/goals', { replace: true, state: {} }); }
     }
   }, [location.state?.highlightId, goals.length]);
 
@@ -144,7 +145,7 @@ export default function Goals() {
               return (
                 <Card
                   key={g.id}
-                  onClick={() => setDrawer(g)}
+                  onClick={() => setDrawerId(g.id)}
                   draggable={draggableEnabled}
                   onDragStart={() => setDragId(g.id)}
                   onDragOver={e => { if (draggableEnabled) e.preventDefault(); }}
@@ -235,7 +236,7 @@ export default function Goals() {
       )}
 
       {drawer && (
-        <Drawer title={`${drawer.icon} ${drawer.name}`} onClose={() => setDrawer(null)}>
+        <Drawer title={`${drawer.icon} ${drawer.name}`} onClose={() => setDrawerId(null)}>
           <DetailRow label="Type"       value={drawer.goal_type} />
           <DetailRow label="Start Date" value={drawer.start_date || 'Not set'} />
           <DetailRow label="On Track"   value={drawer.onTrack ? <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><CheckCircle2 size={13} /> Yes</span> : 'Behind'} color={drawer.onTrack ? C.accent : C.warn} />
@@ -250,7 +251,7 @@ export default function Goals() {
               <div style={{ fontFamily: FONT, fontSize: 12, color: C.textSoft, textTransform: 'uppercase', letterSpacing: 0.4, marginBottom: 8 }}>Linked Investments</div>
               {drawer.linkedInvestments.map(inv => (
                 <div key={inv.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 12px', background: C.primaryLight, borderRadius: 8, marginBottom: 6, cursor: 'pointer' }}
-                  onClick={() => { setDrawer(null); navigate('/investments'); }}>
+                  onClick={() => { setDrawerId(null); navigate('/investments'); }}>
                   <span style={{ fontFamily: FONT, fontSize: 14, color: C.text }}>{inv.name}</span>
                   <span style={{ fontFamily: FONT, fontSize: 14, fontWeight: 600, color: C.primary, display: 'flex', alignItems: 'center', gap: 3 }}>{fmts(toINR(inv.current_value, inv.currency, rate))} <ArrowRight size={12} /></span>
                 </div>
@@ -262,7 +263,7 @@ export default function Goals() {
               <div style={{ fontFamily: FONT, fontSize: 12, color: C.textSoft, textTransform: 'uppercase', letterSpacing: 0.4, marginBottom: 8 }}>Linked Cash</div>
               {drawer.linkedAccounts.map(acct => (
                 <div key={acct.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 12px', background: C.indigoLight, borderRadius: 8, marginBottom: 6, cursor: 'pointer' }}
-                  onClick={() => { setDrawer(null); navigate('/accounts'); }}>
+                  onClick={() => { setDrawerId(null); navigate('/accounts'); }}>
                   <span style={{ fontFamily: FONT, fontSize: 14, color: C.text }}>{acct.name}</span>
                   <span style={{ fontFamily: FONT, fontSize: 14, fontWeight: 600, color: C.indigo }}>{fmts(acct.allocatedINR)}</span>
                 </div>
@@ -270,7 +271,7 @@ export default function Goals() {
             </div>
           )}
           <div style={{ marginTop: 16 }}>
-            <Button label="Edit Goal" onClick={() => { setDrawer(null); setModal({ mode: 'edit', item: drawer }); }} small />
+            <Button label="Edit Goal" onClick={() => { setDrawerId(null); setModal({ mode: 'edit', item: drawer }); }} small />
           </div>
         </Drawer>
       )}
