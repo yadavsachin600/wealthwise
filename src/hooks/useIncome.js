@@ -1,25 +1,39 @@
-import { useLiveQuery } from 'dexie-react-hooks';
-import { db } from '../db/db';
+import { useState, useEffect, useCallback } from 'react';
+import { supabase } from '../lib/supabase';
 import { uid } from '../utils/uid';
 
 export function useIncome(walletId) {
-  const income = useLiveQuery(
-    () => db.income.where('wallet_id').equals(walletId).and(i => i.is_active).toArray(),
-    [walletId]
-  );
+  const [income, setIncome] = useState([]);
+
+  const refetch = useCallback(async () => {
+    if (!walletId) return;
+    const { data } = await supabase
+      .from('income')
+      .select('*')
+      .eq('wallet_id', walletId)
+      .eq('is_active', true);
+    setIncome(data ?? []);
+  }, [walletId]);
+
+  useEffect(() => { refetch(); }, [refetch]);
 
   const addIncome = async (data) => {
     const now = new Date().toISOString();
-    await db.income.add({ ...data, id: uid(), wallet_id: walletId, is_active: true, created_at: now, updated_at: now });
+    await supabase.from('income').insert({
+      ...data, id: uid(), wallet_id: walletId, is_active: true, created_at: now, updated_at: now,
+    });
+    await refetch();
   };
 
   const updateIncome = async (id, changes) => {
-    await db.income.update(id, { ...changes, updated_at: new Date().toISOString() });
+    await supabase.from('income').update({ ...changes, updated_at: new Date().toISOString() }).eq('id', id);
+    await refetch();
   };
 
   const deleteIncome = async (id) => {
-    await db.income.update(id, { is_active: false, updated_at: new Date().toISOString() });
+    await supabase.from('income').update({ is_active: false, updated_at: new Date().toISOString() }).eq('id', id);
+    await refetch();
   };
 
-  return { income: income ?? [], addIncome, updateIncome, deleteIncome };
+  return { income, addIncome, updateIncome, deleteIncome };
 }

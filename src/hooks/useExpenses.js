@@ -1,25 +1,39 @@
-import { useLiveQuery } from 'dexie-react-hooks';
-import { db } from '../db/db';
+import { useState, useEffect, useCallback } from 'react';
+import { supabase } from '../lib/supabase';
 import { uid } from '../utils/uid';
 
 export function useExpenses(walletId) {
-  const expenses = useLiveQuery(
-    () => db.expenses.where('wallet_id').equals(walletId).and(e => e.is_active).toArray(),
-    [walletId]
-  );
+  const [expenses, setExpenses] = useState([]);
+
+  const refetch = useCallback(async () => {
+    if (!walletId) return;
+    const { data } = await supabase
+      .from('expenses')
+      .select('*')
+      .eq('wallet_id', walletId)
+      .eq('is_active', true);
+    setExpenses(data ?? []);
+  }, [walletId]);
+
+  useEffect(() => { refetch(); }, [refetch]);
 
   const addExpense = async (data) => {
     const now = new Date().toISOString();
-    await db.expenses.add({ ...data, id: uid(), wallet_id: walletId, is_active: true, created_at: now, updated_at: now });
+    await supabase.from('expenses').insert({
+      ...data, id: uid(), wallet_id: walletId, is_active: true, created_at: now, updated_at: now,
+    });
+    await refetch();
   };
 
   const updateExpense = async (id, changes) => {
-    await db.expenses.update(id, { ...changes, updated_at: new Date().toISOString() });
+    await supabase.from('expenses').update({ ...changes, updated_at: new Date().toISOString() }).eq('id', id);
+    await refetch();
   };
 
   const deleteExpense = async (id) => {
-    await db.expenses.update(id, { is_active: false, updated_at: new Date().toISOString() });
+    await supabase.from('expenses').update({ is_active: false, updated_at: new Date().toISOString() }).eq('id', id);
+    await refetch();
   };
 
-  return { expenses: expenses ?? [], addExpense, updateExpense, deleteExpense };
+  return { expenses, addExpense, updateExpense, deleteExpense };
 }

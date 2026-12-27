@@ -1,25 +1,38 @@
-import { useLiveQuery } from 'dexie-react-hooks';
-import { db } from '../db/db';
+import { useState, useEffect, useCallback } from 'react';
+import { supabase } from '../lib/supabase';
 import { uid } from '../utils/uid';
 
 export function useInsurance(walletId) {
-  const insurance = useLiveQuery(
-    () => db.insurance.where('wallet_id').equals(walletId).toArray(),
-    [walletId]
-  );
+  const [insurance, setInsurance] = useState([]);
+
+  const refetch = useCallback(async () => {
+    if (!walletId) return;
+    const { data } = await supabase
+      .from('insurance')
+      .select('*')
+      .eq('wallet_id', walletId);
+    setInsurance(data ?? []);
+  }, [walletId]);
+
+  useEffect(() => { refetch(); }, [refetch]);
 
   const addInsurance = async (data) => {
     const now = new Date().toISOString();
-    await db.insurance.add({ ...data, id: uid(), wallet_id: walletId, created_at: now, updated_at: now });
+    await supabase.from('insurance').insert({
+      ...data, id: uid(), wallet_id: walletId, created_at: now, updated_at: now,
+    });
+    await refetch();
   };
 
   const updateInsurance = async (id, changes) => {
-    await db.insurance.update(id, { ...changes, updated_at: new Date().toISOString() });
+    await supabase.from('insurance').update({ ...changes, updated_at: new Date().toISOString() }).eq('id', id);
+    await refetch();
   };
 
   const deleteInsurance = async (id) => {
-    await db.insurance.delete(id);
+    await supabase.from('insurance').delete().eq('id', id);
+    await refetch();
   };
 
-  return { insurance: insurance ?? [], addInsurance, updateInsurance, deleteInsurance };
+  return { insurance, addInsurance, updateInsurance, deleteInsurance };
 }

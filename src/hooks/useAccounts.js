@@ -1,52 +1,67 @@
-import { useLiveQuery } from 'dexie-react-hooks';
-import { db } from '../db/db';
+import { useState, useEffect, useCallback } from 'react';
+import { supabase } from '../lib/supabase';
 import { uid } from '../utils/uid';
 
 export function useAccounts(walletId) {
-  const accounts = useLiveQuery(
-    () => db.accounts.where('wallet_id').equals(walletId).and(a => a.is_active).toArray(),
-    [walletId]
-  );
+  const [accounts, setAccounts] = useState([]);
 
-  // goalAllocations: [{ goalId, allocType: 'percent'|'fixed', value }]
+  const refetch = useCallback(async () => {
+    if (!walletId) return;
+    const { data } = await supabase
+      .from('accounts')
+      .select('*')
+      .eq('wallet_id', walletId)
+      .eq('is_active', true);
+    setAccounts(data ?? []);
+  }, [walletId]);
+
+  useEffect(() => { refetch(); }, [refetch]);
+
   const addAccount = async (data, goalAllocations = []) => {
     const now = new Date().toISOString();
-    const id = uid();
-    await db.transaction('rw', db.accounts, db.accountGoalLinks, async () => {
-      await db.accounts.add({ ...data, id, wallet_id: walletId, is_active: true, created_at: now, updated_at: now });
-      for (const { goalId, allocType, value } of goalAllocations) {
-        await db.accountGoalLinks.add({ id: uid(), goal_id: goalId, account_id: id, alloc_type: allocType, value });
-      }
+    const id  = uid();
+    await supabase.from('accounts').insert({
+      ...data, id, wallet_id: walletId, is_active: true, created_at: now, updated_at: now,
     });
+    if (goalAllocations.length) {
+      await supabase.from('accountGoalLinks').insert(
+        goalAllocations.map(({ goalId, allocType, value }) => ({
+          id: uid(), goal_id: goalId, account_id: id, alloc_type: allocType, value,
+        }))
+      );
+    }
+    await refetch();
   };
 
   const updateAccount = async (id, changes, goalAllocations) => {
     const now = new Date().toISOString();
-    await db.transaction('rw', db.accounts, db.accountGoalLinks, db.updateLog, async () => {
-      const existing = await db.accounts.get(id);
-      if (changes.balance !== undefined && changes.balance !== existing.balance) {
-        await db.updateLog.add({
-          id: uid(), wallet_id: walletId, entity_type: 'Account', entity_id: id,
-          field_name: 'balance', old_value: existing.balance, new_value: changes.balance,
-          currency: existing.currency, created_at: now,
-        });
+    const existing = accounts.find(a => a.id === id);
+    if (existing && changes.balance !== undefined && changes.balance !== existing.balance) {
+      await supabase.from('updateLog').insert({
+        id: uid(), wallet_id: walletId, entity_type: 'Account', entity_id: id,
+        field_name: 'balance', old_value: existing.balance, new_value: changes.balance,
+        currency: existing.currency, created_at: now,
+      });
+    }
+    await supabase.from('accounts').update({ ...changes, updated_at: now }).eq('id', id);
+    if (goalAllocations !== undefined) {
+      await supabase.from('accountGoalLinks').delete().eq('account_id', id);
+      if (goalAllocations.length) {
+        await supabase.from('accountGoalLinks').insert(
+          goalAllocations.map(({ goalId, allocType, value }) => ({
+            id: uid(), goal_id: goalId, account_id: id, alloc_type: allocType, value,
+          }))
+        );
       }
-      await db.accounts.update(id, { ...changes, updated_at: now });
-      if (goalAllocations !== undefined) {
-        await db.accountGoalLinks.where('account_id').equals(id).delete();
-        for (const { goalId, allocType, value } of goalAllocations) {
-          await db.accountGoalLinks.add({ id: uid(), goal_id: goalId, account_id: id, alloc_type: allocType, value });
-        }
-      }
-    });
+    }
+    await refetch();
   };
 
   const deleteAccount = async (id) => {
-    await db.transaction('rw', db.accounts, db.accountGoalLinks, async () => {
-      await db.accounts.update(id, { is_active: false, updated_at: new Date().toISOString() });
-      await db.accountGoalLinks.where('account_id').equals(id).delete();
-    });
+    await supabase.from('accounts').update({ is_active: false, updated_at: new Date().toISOString() }).eq('id', id);
+    await supabase.from('accountGoalLinks').delete().eq('account_id', id);
+    await refetch();
   };
 
-  return { accounts: accounts ?? [], addAccount, updateAccount, deleteAccount };
+  return { accounts, addAccount, updateAccount, deleteAccount };
 }

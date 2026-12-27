@@ -1,12 +1,37 @@
-import { db } from '../db/db';
+import { supabase } from '../lib/supabase';
 import { uid } from './uid';
 
-const TABLES = ['wallet', 'users', 'assets', 'accounts', 'liabilities', 'income', 'expenses', 'investments', 'investmentTransactions', 'goals', 'goalLinks', 'accountGoalLinks', 'insurance', 'exchangeRates', 'updateLog'];
+const TABLES = [
+  'wallet', 'users', 'assets', 'accounts', 'liabilities', 'income', 'expenses',
+  'investments', 'investmentTransactions', 'goals', 'goalLinks', 'accountGoalLinks',
+  'insurance', 'exchangeRates', 'updateLog',
+];
+
+// Supabase table names (quoted where camelCase)
+const TABLE_MAP = {
+  wallet:                 'wallets',
+  users:                  'users',
+  assets:                 'assets',
+  accounts:               'accounts',
+  liabilities:            'liabilities',
+  income:                 'income',
+  expenses:               'expenses',
+  investments:            'investments',
+  investmentTransactions: 'investmentTransactions',
+  goals:                  'goals',
+  goalLinks:              'goalLinks',
+  accountGoalLinks:       'accountGoalLinks',
+  insurance:              'insurance',
+  exchangeRates:          'exchangeRates',
+  updateLog:              'updateLog',
+};
 
 export async function exportDB() {
-  const data = { version: 1, exportedAt: new Date().toISOString() };
+  const data = { version: 2, exportedAt: new Date().toISOString() };
   for (const table of TABLES) {
-    data[table] = await db[table].toArray();
+    const sbTable = TABLE_MAP[table];
+    const { data: rows } = await supabase.from(sbTable).select('*');
+    data[table] = rows ?? [];
   }
 
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
@@ -26,19 +51,18 @@ export async function importDB(file) {
     throw new Error('Invalid backup file — missing required fields.');
   }
 
-  await db.transaction('rw', TABLES.map(t => db[t]), async () => {
-    for (const table of TABLES) {
-      await db[table].clear();
-      if (data[table]?.length) {
-        await db[table].bulkAdd(data[table]);
-      }
-    }
-  });
+  for (const table of TABLES) {
+    const sbTable = TABLE_MAP[table];
+    const rows = data[table];
+    if (!rows?.length) continue;
+    const { error } = await supabase.from(sbTable).upsert(rows, { onConflict: 'id' });
+    if (error) throw new Error(`Failed to import ${table}: ${error.message}`);
+  }
 }
 
 export async function updateExchangeRate(rate) {
   const now = new Date().toISOString();
-  await db.exchangeRates.add({
+  await supabase.from('exchangeRates').insert({
     id: uid(),
     from_currency: 'USD',
     to_currency:   'INR',

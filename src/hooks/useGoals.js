@@ -1,32 +1,45 @@
-import { useLiveQuery } from 'dexie-react-hooks';
-import { db } from '../db/db';
+import { useState, useEffect, useCallback } from 'react';
+import { supabase } from '../lib/supabase';
 import { uid } from '../utils/uid';
 
 export function useGoals(walletId) {
-  const goals = useLiveQuery(
-    () => db.goals.where('wallet_id').equals(walletId).and(g => !g.is_achieved).toArray(),
-    [walletId]
-  );
+  const [goals, setGoals]                     = useState([]);
+  const [goalLinks, setGoalLinks]             = useState([]);
+  const [accountGoalLinks, setAccountGoalLinks] = useState([]);
 
-  const goalLinks = useLiveQuery(() => db.goalLinks.toArray(), []);
-  const accountGoalLinks = useLiveQuery(() => db.accountGoalLinks.toArray(), []);
+  const refetch = useCallback(async () => {
+    if (!walletId) return;
+    const [{ data: g }, { data: gl }, { data: agl }] = await Promise.all([
+      supabase.from('goals').select('*').eq('wallet_id', walletId).eq('is_achieved', false),
+      supabase.from('goalLinks').select('*'),
+      supabase.from('accountGoalLinks').select('*'),
+    ]);
+    setGoals(g ?? []);
+    setGoalLinks(gl ?? []);
+    setAccountGoalLinks(agl ?? []);
+  }, [walletId]);
+
+  useEffect(() => { refetch(); }, [refetch]);
 
   const addGoal = async (data) => {
     const now = new Date().toISOString();
-    await db.goals.add({ ...data, id: uid(), wallet_id: walletId, is_achieved: false, created_at: now, updated_at: now });
+    await supabase.from('goals').insert({
+      ...data, id: uid(), wallet_id: walletId, is_achieved: false, created_at: now, updated_at: now,
+    });
+    await refetch();
   };
 
   const updateGoal = async (id, changes) => {
-    await db.goals.update(id, { ...changes, updated_at: new Date().toISOString() });
+    await supabase.from('goals').update({ ...changes, updated_at: new Date().toISOString() }).eq('id', id);
+    await refetch();
   };
 
   const deleteGoal = async (id) => {
-    await db.transaction('rw', db.goals, db.goalLinks, db.accountGoalLinks, async () => {
-      await db.goals.update(id, { is_achieved: true, updated_at: new Date().toISOString() });
-      await db.goalLinks.where('goal_id').equals(id).delete();
-      await db.accountGoalLinks.where('goal_id').equals(id).delete();
-    });
+    await supabase.from('goals').update({ is_achieved: true, updated_at: new Date().toISOString() }).eq('id', id);
+    await supabase.from('goalLinks').delete().eq('goal_id', id);
+    await supabase.from('accountGoalLinks').delete().eq('goal_id', id);
+    await refetch();
   };
 
-  return { goals: goals ?? [], goalLinks: goalLinks ?? [], accountGoalLinks: accountGoalLinks ?? [], addGoal, updateGoal, deleteGoal };
+  return { goals, goalLinks, accountGoalLinks, addGoal, updateGoal, deleteGoal };
 }
