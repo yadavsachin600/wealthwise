@@ -1,6 +1,5 @@
-import { useState, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useLiveQuery } from 'dexie-react-hooks';
 import {
   AreaChart, Area, PieChart, Pie, Cell,
   LineChart, Line, XAxis, YAxis, CartesianGrid,
@@ -20,7 +19,7 @@ import { useIncome } from '../hooks/useIncome';
 import { useExpenses } from '../hooks/useExpenses';
 import { useGoals } from '../hooks/useGoals';
 import { useInsurance } from '../hooks/useInsurance';
-import { db } from '../db/db';
+import { supabase } from '../lib/supabase';
 import { toINR, fmtFull, fmtShort, toMonthly } from '../utils/currency';
 import {
   calcNetWorth, computeGoals, totalInvested,
@@ -97,8 +96,15 @@ export default function Dashboard() {
   const { goals: rawGoals, goalLinks, accountGoalLinks } = useGoals(walletId);
   const { insurance }  = useInsurance(walletId);
 
-  const allLogs = useLiveQuery(() => db.updateLog.where('wallet_id').equals(walletId).toArray(), [walletId]);
-  const rawTxns = useLiveQuery(() => db.investmentTransactions.toArray(), []);
+  const [allLogs, setAllLogs] = useState([]);
+  const [rawTxns, setRawTxns] = useState([]);
+  useEffect(() => {
+    if (!walletId) return;
+    supabase.from('updateLog').select('*').eq('wallet_id', walletId)
+      .then(({ data }) => setAllLogs(data ?? []));
+    supabase.from('investmentTransactions').select('*')
+      .then(({ data }) => setRawTxns(data ?? []));
+  }, [walletId]);
 
   // ── Derived ───────────────────────────────────────────────────────────────
   const txMap = useMemo(() => {

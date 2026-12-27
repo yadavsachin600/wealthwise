@@ -1,11 +1,10 @@
-import { useState, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Repeat, ChevronDown, ArrowUp, ArrowDown, ArrowUpDown } from 'lucide-react';
-import { useLiveQuery } from 'dexie-react-hooks';
 import { useApp } from '../context/AppContext';
 import { useToastCtx } from '../components/layout/AppShell';
 import { useInvestments } from '../hooks/useInvestments';
 import { useGoals } from '../hooks/useGoals';
-import { db } from '../db/db';
+import { supabase } from '../lib/supabase';
 import { toINR, fmtFull, fmtShort } from '../utils/currency';
 import { calcXirr, totalInvested, absoluteReturn, xirr } from '../utils/finance';
 import { SectionHeader } from '../components/shared/SectionHeader';
@@ -81,7 +80,11 @@ export default function Investments() {
   const [confirm,       setConfirm]       = useState(null);
 
   // Pre-load all transactions once at page level
-  const rawTxns = useLiveQuery(() => db.investmentTransactions.toArray(), []);
+  const [rawTxns, setRawTxns] = useState([]);
+  useEffect(() => {
+    supabase.from('investmentTransactions').select('*')
+      .then(({ data }) => setRawTxns(data ?? []));
+  }, []);
   const txMap = useMemo(() => {
     const m = new Map();
     (rawTxns || []).forEach(t => {
