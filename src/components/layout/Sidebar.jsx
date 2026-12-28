@@ -1,12 +1,21 @@
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Home, Briefcase, Wallet, HandCoins, TrendingUp, Target, ShieldCheck, Landmark } from 'lucide-react';
+import { Home, Briefcase, Wallet, HandCoins, TrendingUp, Target, ShieldCheck, Landmark, LogOut } from 'lucide-react';
 import { FONT, C, NAV } from '../../utils/constants';
+import { useApp } from '../../context/AppContext';
+import { useAuth } from '../../context/AuthContext';
 
 const NAV_ICONS = { Home, Briefcase, Wallet, HandCoins, TrendingUp, Target, ShieldCheck, Landmark };
 
+function initials(name) {
+  if (!name) return '?';
+  return name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
+}
+
 export function Sidebar({ collapsed }) {
-  const navigate  = useNavigate();
-  const location  = useLocation();
+  const navigate     = useNavigate();
+  const location     = useLocation();
+  const { currentUser } = useApp();
+  const { logout }   = useAuth();
 
   const isActive = (path) =>
     path === '/' ? location.pathname === '/' : location.pathname.startsWith(path);
@@ -57,13 +66,57 @@ export function Sidebar({ collapsed }) {
       </nav>
 
       {/* User footer */}
-      <div style={{ padding: collapsed ? '12px 0' : '12px 14px', borderTop: `1px solid ${C.borderLight}`, display: 'flex', alignItems: 'center', justifyContent: collapsed ? 'center' : 'flex-start', gap: 9 }}>
-        <div style={{ width: 28, height: 28, borderRadius: 99, flexShrink: 0, background: `linear-gradient(135deg,${C.primary},${C.indigo})`, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700 }}>RS</div>
-        {!collapsed && (
-          <div>
-            <div style={{ fontFamily: FONT, fontSize: 12, fontWeight: 500, color: C.text }}>Sachin & Kirti</div>
-            <div style={{ fontFamily: FONT, fontSize: 12, color: C.textSoft }}>Family Wallet</div>
+      <div style={{ padding: collapsed ? '12px 0' : '10px 10px', borderTop: `1px solid ${C.borderLight}`, display: 'flex', alignItems: 'center', justifyContent: collapsed ? 'center' : 'space-between', gap: 8 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+          <div style={{
+            width: 28, height: 28, borderRadius: 99, flexShrink: 0,
+            background: currentUser?.avatar_color
+              ? `linear-gradient(135deg,${currentUser.avatar_color},${C.indigo})`
+              : `linear-gradient(135deg,${C.primary},${C.indigo})`,
+            color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center',
+            fontSize: 11, fontWeight: 700,
+          }}>
+            {initials(currentUser?.display_name)}
           </div>
+          {!collapsed && (
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontFamily: FONT, fontSize: 12, fontWeight: 500, color: C.text, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {currentUser?.display_name ?? 'Loading…'}
+              </div>
+              <div style={{ fontFamily: FONT, fontSize: 11, color: C.textSoft }}>Family Wallet</div>
+            </div>
+          )}
+        </div>
+        {!collapsed && (
+          <button
+            onClick={logout}
+            title="Sign out"
+            style={{
+              background: 'none', border: 'none', cursor: 'pointer',
+              color: C.textSoft, padding: 4, borderRadius: 6, flexShrink: 0,
+              display: 'flex', alignItems: 'center',
+              transition: 'color 0.12s',
+            }}
+            onMouseEnter={e => e.currentTarget.style.color = C.danger}
+            onMouseLeave={e => e.currentTarget.style.color = C.textSoft}
+          >
+            <LogOut size={15} />
+          </button>
+        )}
+        {collapsed && (
+          <button
+            onClick={logout}
+            title="Sign out"
+            style={{
+              background: 'none', border: 'none', cursor: 'pointer',
+              color: C.textSoft, padding: 4, borderRadius: 6,
+              display: 'flex', alignItems: 'center', marginTop: 6,
+            }}
+            onMouseEnter={e => e.currentTarget.style.color = C.danger}
+            onMouseLeave={e => e.currentTarget.style.color = C.textSoft}
+          >
+            <LogOut size={14} />
+          </button>
         )}
       </div>
     </aside>
