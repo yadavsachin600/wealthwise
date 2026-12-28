@@ -1,12 +1,19 @@
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Home, Briefcase, Wallet, HandCoins, TrendingUp, Target, ShieldCheck, Landmark } from 'lucide-react';
 import { FONT, C, NAV } from '../../utils/constants';
+import { useApp } from '../../context/AppContext';
 
 const NAV_ICONS = { Home, Briefcase, Wallet, HandCoins, TrendingUp, Target, ShieldCheck, Landmark };
 
+function initials(name) {
+  if (!name) return '?';
+  return name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
+}
+
 export function Sidebar({ collapsed }) {
-  const navigate  = useNavigate();
-  const location  = useLocation();
+  const navigate        = useNavigate();
+  const location        = useLocation();
+  const { currentUser } = useApp();
 
   const isActive = (path) =>
     path === '/' ? location.pathname === '/' : location.pathname.startsWith(path);
@@ -58,10 +65,21 @@ export function Sidebar({ collapsed }) {
 
       {/* User footer */}
       <div style={{ padding: collapsed ? '12px 0' : '12px 14px', borderTop: `1px solid ${C.borderLight}`, display: 'flex', alignItems: 'center', justifyContent: collapsed ? 'center' : 'flex-start', gap: 9 }}>
-        <div style={{ width: 28, height: 28, borderRadius: 99, flexShrink: 0, background: `linear-gradient(135deg,${C.primary},${C.indigo})`, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700 }}>RS</div>
+        <div style={{
+          width: 28, height: 28, borderRadius: 99, flexShrink: 0,
+          background: currentUser?.avatar_color
+            ? `linear-gradient(135deg,${currentUser.avatar_color},${C.indigo})`
+            : `linear-gradient(135deg,${C.primary},${C.indigo})`,
+          color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center',
+          fontSize: 11, fontWeight: 700,
+        }}>
+          {initials(currentUser?.display_name)}
+        </div>
         {!collapsed && (
           <div>
-            <div style={{ fontFamily: FONT, fontSize: 12, fontWeight: 500, color: C.text }}>Sachin & Kirti</div>
+            <div style={{ fontFamily: FONT, fontSize: 12, fontWeight: 500, color: C.text }}>
+              {currentUser?.display_name ?? '…'}
+            </div>
             <div style={{ fontFamily: FONT, fontSize: 12, color: C.textSoft }}>Family Wallet</div>
           </div>
         )}
