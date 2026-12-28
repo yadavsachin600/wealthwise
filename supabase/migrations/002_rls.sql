@@ -2,6 +2,25 @@
 -- Run AFTER 001_schema.sql.
 -- These policies enforce that users can only access data belonging to their wallet.
 
+-- ─── Grant table-level privileges to authenticated role ──────────────────────
+-- RLS controls row access; GRANT controls table access. Both are required.
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.wallets                  TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.wallet_members           TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.users                    TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.assets                   TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.accounts                 TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.liabilities              TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.income                   TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.expenses                 TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.investments              TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public."investmentTransactions" TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.goals                    TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public."goalLinks"              TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public."accountGoalLinks"       TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.insurance                TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public."exchangeRates"          TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public."updateLog"              TO authenticated;
+
 -- ─── Helper: is the current user a member of this wallet? ────────────────────
 -- Used inline in each policy so the check happens at the DB layer, not the API layer.
 
