@@ -1,20 +1,37 @@
 import { useState } from 'react';
 import { X, AlertTriangle } from 'lucide-react';
 import { Field, Input, Select, Textarea, Row2, FormActions } from './Field';
-import { FONT, C } from '../../utils/constants';
+import { FONT, C, INST_TYPES } from '../../utils/constants';
 
 const today = () => new Date().toISOString().slice(0, 10);
 const UNIT_BASED = ['Mutual Fund', 'ETF', 'Equity'];
 
 const BLANK = {
-  name: '', investment_type: 'Mutual Fund', currency: 'INR', current_value: '',
+  name: '', investment_type: 'Mutual Fund', institution_id: '', currency: 'INR', current_value: '',
   current_units: '', expected_return: '', country: 'IN', owner: 'Self',
   identifier: '', sip_amount: '', start_date: today(), notes: '',
 };
 
-export function InvestmentForm({ initial, initialAllocations = [], goals = [], onSave, onDelete, onClose }) {
+export function InvestmentForm({ initial, initialAllocations = [], goals = [], institutions = [], addInstitution, onSave, onDelete, onClose }) {
   const [f, setF] = useState(initial ? { ...BLANK, ...initial } : BLANK);
   const set = (k, v) => setF(p => ({ ...p, [k]: v }));
+
+  const [addingInst, setAddingInst]   = useState(false);
+  const [newInstName, setNewInstName] = useState('');
+  const [newInstType, setNewInstType] = useState('Bank');
+
+  const handleQuickAddInst = async () => {
+    if (!newInstName.trim() || !addInstitution) return;
+    const id = await addInstitution({
+      name: newInstName.trim(), institution_type: newInstType, country: f.country || 'IN',
+      website: '', customer_care_phone: '', customer_care_email: '',
+      ifsc_code: '', swift_code: '', branch: '', rm_name: '', rm_phone: '', notes: '',
+    });
+    set('institution_id', id);
+    setAddingInst(false);
+    setNewInstName('');
+    setNewInstType('Bank');
+  };
 
   const [allocs, setAllocs] = useState(initialAllocations.map(a => ({ ...a })));
 
@@ -58,20 +75,46 @@ export function InvestmentForm({ initial, initialAllocations = [], goals = [], o
             {['Mutual Fund', 'ETF', 'Equity', 'Fixed Income', 'Fixed Deposit', 'Pension', 'Bonds', 'REIT', 'Other'].map(t => <option key={t}>{t}</option>)}
           </Select>
         </Field>
+        <Field label="Institution / Custodian">
+          {addingInst ? (
+            <div style={{ border: `1px solid ${C.border}`, borderRadius: 8, padding: 10, background: C.surfaceAlt }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: 8, marginBottom: 8 }}>
+                <Input autoFocus value={newInstName} onChange={e => setNewInstName(e.target.value)} placeholder="Institution name" />
+                <Select value={newInstType} onChange={e => setNewInstType(e.target.value)}>
+                  {INST_TYPES.map(t => <option key={t}>{t}</option>)}
+                </Select>
+              </div>
+              <div style={{ display: 'flex', gap: 6 }}>
+                <button type="button" onClick={handleQuickAddInst} disabled={!newInstName.trim()} style={{ fontFamily: FONT, flex: 1, fontSize: 13, padding: '5px 0', borderRadius: 7, border: 'none', background: C.primary, color: '#fff', cursor: 'pointer', opacity: newInstName.trim() ? 1 : 0.5 }}>Save</button>
+                <button type="button" onClick={() => { setAddingInst(false); setNewInstName(''); }} style={{ fontFamily: FONT, fontSize: 13, padding: '5px 10px', borderRadius: 7, border: `1px solid ${C.border}`, background: 'transparent', color: C.textMid, cursor: 'pointer' }}>Cancel</button>
+              </div>
+            </div>
+          ) : (
+            <div style={{ display: 'flex', gap: 6 }}>
+              <div style={{ flex: 1 }}>
+                <Select value={f.institution_id || ''} onChange={e => set('institution_id', e.target.value)}>
+                  <option value="">— None —</option>
+                  {institutions.map(i => <option key={i.id} value={i.id}>{i.name}</option>)}
+                </Select>
+              </div>
+              <button type="button" onClick={() => setAddingInst(true)} title="Add new institution" style={{ fontFamily: FONT, fontSize: 16, lineHeight: 1, padding: '0 11px', border: `1px solid ${C.border}`, borderRadius: 8, background: 'transparent', color: C.primary, cursor: 'pointer', flexShrink: 0 }}>+</button>
+            </div>
+          )}
+        </Field>
+      </Row2>
+      <Row2>
         <Field label="Owner"><Select value={f.owner} onChange={e => set('owner', e.target.value)}>{['Self', 'Partner', 'Joint'].map(o => <option key={o}>{o}</option>)}</Select></Field>
-      </Row2>
-      <Row2>
         <Field label="Currency"><Select value={f.currency} onChange={e => set('currency', e.target.value)}><option>INR</option><option>USD</option></Select></Field>
-        <Field label="Country"><Select value={f.country} onChange={e => set('country', e.target.value)}><option value="IN">🇮🇳 India</option><option value="US">🇺🇸 US</option></Select></Field>
       </Row2>
       <Row2>
+        <Field label="Country"><Select value={f.country} onChange={e => set('country', e.target.value)}><option value="IN">🇮🇳 India</option><option value="US">🇺🇸 US</option></Select></Field>
         <Field label="Current Value"><Input required type="number" step="any" value={f.current_value} onChange={e => set('current_value', e.target.value)} /></Field>
-        {isUnitBased && (
-          <Field label="Current Units" hint="Auto-updated when you add transactions">
-            <Input type="number" step="any" min={0} value={f.current_units ?? ''} onChange={e => set('current_units', e.target.value)} placeholder="0" />
-          </Field>
-        )}
       </Row2>
+      {isUnitBased && (
+        <Field label="Current Units" hint="Auto-updated when you add transactions">
+          <Input type="number" step="any" min={0} value={f.current_units ?? ''} onChange={e => set('current_units', e.target.value)} placeholder="0" />
+        </Field>
+      )}
       <Row2>
         <Field label="Identifier (ISIN / Ticker)" hint="e.g. INF204K01I28 or VOO"><Input value={f.identifier} onChange={e => set('identifier', e.target.value)} /></Field>
         <Field label="Monthly SIP / Contribution"><Input type="number" step="any" value={f.sip_amount} onChange={e => set('sip_amount', e.target.value)} placeholder="0" /></Field>

@@ -4,6 +4,7 @@ import { useApp } from '../context/AppContext';
 import { useToastCtx } from '../components/layout/AppShell';
 import { useAccounts } from '../hooks/useAccounts';
 import { useGoals } from '../hooks/useGoals';
+import { useInstitutions } from '../hooks/useInstitutions';
 import { toINR, fmtFull, fmtShort } from '../utils/currency';
 import { calcAccountAllocation } from '../utils/finance';
 import { SectionHeader } from '../components/shared/SectionHeader';
@@ -26,6 +27,12 @@ export default function Accounts() {
   const toast = useToastCtx();
   const { accounts, addAccount, updateAccount, deleteAccount } = useAccounts(walletId);
   const { goals, accountGoalLinks } = useGoals(walletId);
+  const { institutions, addInstitution } = useInstitutions(walletId);
+
+  const instName = (acct) => {
+    if (acct.institution_id) return institutions.find(i => i.id === acct.institution_id)?.name || '—';
+    return acct.institution || '—';
+  };
 
   const [modal,   setModal]   = useState(null);
   const [drawer,  setDrawer]  = useState(null);
@@ -129,7 +136,7 @@ export default function Accounts() {
                     {a.name}
                     {a.account_number && <span style={{ fontFamily: FONT, fontSize: 12, color: C.textSoft, marginLeft: 6 }}>••{a.account_number}</span>}
                   </TD>
-                  <TD style={{ color: C.textMid }}>{a.institution || '—'}</TD>
+                  <TD style={{ color: C.textMid }}>{instName(a)}</TD>
                   <TD><Tag label={a.account_type} color={ACCT_COLORS[a.account_type] || C.textSoft} /></TD>
                   <TD style={{ color: C.textMid }}>{a.country === 'IN' ? '🇮🇳 India' : '🇺🇸 US'}</TD>
                   <TD><Tag label={a.owner} color={C.textSoft} /></TD>
@@ -190,14 +197,14 @@ export default function Accounts() {
 
       {modal && (
         <Modal title={modal.mode === 'add' ? 'Add Account' : 'Edit Account'} onClose={() => setModal(null)}>
-          <AccountForm initial={modal.item} initialAllocations={modal.initialAllocations || []} goals={goals} onSave={handleSave} onDelete={() => setConfirm(true)} onClose={() => setModal(null)} />
+          <AccountForm initial={modal.item} initialAllocations={modal.initialAllocations || []} goals={goals} institutions={institutions} addInstitution={addInstitution} onSave={handleSave} onDelete={() => setConfirm(true)} onClose={() => setModal(null)} />
         </Modal>
       )}
       {drawer && (() => {
         const { links: drawerLinks, unallocated: drawerUnallocated } = calcAccountAllocation(drawer, accountGoalLinks);
         return (
           <Drawer title={drawer.name} onClose={() => setDrawer(null)}>
-            <DetailRow label="Institution"   value={drawer.institution || '—'} />
+            <DetailRow label="Institution"   value={instName(drawer)} />
             <DetailRow label="Type"          value={drawer.account_type} />
             <DetailRow label="Country"       value={drawer.country === 'IN' ? '🇮🇳 India' : '🇺🇸 US'} />
             <DetailRow label="Owner"         value={drawer.owner} />

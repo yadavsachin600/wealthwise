@@ -1,7 +1,7 @@
 import { db } from '../db/db';
 import { uid } from './uid';
 
-const TABLES = ['wallet', 'users', 'assets', 'accounts', 'liabilities', 'income', 'expenses', 'investments', 'investmentTransactions', 'goals', 'goalLinks', 'accountGoalLinks', 'insurance', 'exchangeRates', 'updateLog'];
+const TABLES = ['wallet', 'users', 'institutions', 'assets', 'accounts', 'liabilities', 'income', 'expenses', 'investments', 'investmentTransactions', 'goals', 'goalLinks', 'accountGoalLinks', 'insurance', 'exchangeRates', 'updateLog'];
 
 export async function exportDB() {
   const data = { version: 1, exportedAt: new Date().toISOString() };

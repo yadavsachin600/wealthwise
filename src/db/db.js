@@ -57,3 +57,32 @@ db.version(4).stores({
     if (asset.include_in_net_worth === undefined) asset.include_in_net_worth = true;
   });
 });
+
+db.version(5).stores({
+  institutions: 'id, wallet_id, name, institution_type, country, is_active',
+  accounts:     'id, wallet_id, account_type, country, owner, is_active, institution_id',
+  investments:  'id, wallet_id, investment_type, country, owner, is_active, institution_id',
+}).upgrade(async tx => {
+  const accounts = await tx.table('accounts').toArray();
+  const instMap = {};
+  for (const acct of accounts) {
+    if (!acct.institution) continue;
+    if (!instMap[acct.institution]) {
+      const id = uid();
+      await tx.table('institutions').add({
+        id,
+        wallet_id: acct.wallet_id,
+        name: acct.institution,
+        institution_type: 'Bank',
+        country: acct.country || 'IN',
+        website: '', customer_care_phone: '', customer_care_email: '',
+        ifsc_code: '', swift_code: '', branch: '', rm_name: '', rm_phone: '', notes: '',
+        is_active: true,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      });
+      instMap[acct.institution] = id;
+    }
+    await tx.table('accounts').update(acct.id, { institution_id: instMap[acct.institution] });
+  }
+});

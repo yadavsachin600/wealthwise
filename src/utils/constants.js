@@ -31,8 +31,11 @@ export const NAV = [
   { id: 'investments', path: '/investments', label: 'Investments',         icon: 'TrendingUp' },
   { id: 'goals',       path: '/goals',       label: 'Goals',               icon: 'Target' },
   { id: 'insurance',   path: '/insurance',   label: 'Insurance',           icon: 'ShieldCheck' },
-  { id: 'liabilities', path: '/liabilities', label: 'Debts & Liabilities', icon: 'Landmark' },
+  { id: 'liabilities',  path: '/liabilities',  label: 'Debts & Liabilities', icon: 'Landmark'  },
+  { id: 'institutions', path: '/institutions', label: 'Institutions',         icon: 'Building2' },
 ];
+
+export const INST_TYPES = ['Bank', 'Brokerage', 'Mutual Fund House', 'Pension Fund', 'Insurance', 'Government', 'NBFC', 'Other'];
 
 export const TYPE_COLORS = {
   'Real Estate': C.primary,  Bank: C.accent,     Gold: C.warn,      Vehicle: C.indigo,

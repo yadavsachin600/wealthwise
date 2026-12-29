@@ -5,6 +5,7 @@ import { useApp } from '../context/AppContext';
 import { useToastCtx } from '../components/layout/AppShell';
 import { useInvestments } from '../hooks/useInvestments';
 import { useGoals } from '../hooks/useGoals';
+import { useInstitutions } from '../hooks/useInstitutions';
 import { db } from '../db/db';
 import { toINR, fmtFull, fmtShort } from '../utils/currency';
 import { calcXirr, totalInvested, absoluteReturn, xirr } from '../utils/finance';
@@ -71,6 +72,7 @@ export default function Investments() {
   const toast = useToastCtx();
   const { investments, addInvestment, updateInvestment, deleteInvestment } = useInvestments(walletId);
   const { goals, goalLinks } = useGoals(walletId);
+  const { institutions, addInstitution } = useInstitutions(walletId);
 
   const [activeType,    setActiveType]    = useState('All');
   const [activeCountry, setActiveCountry] = useState('All');
@@ -498,6 +500,8 @@ export default function Investments() {
             initial={modal.item}
             initialAllocations={modal.initialAllocations || []}
             goals={goals}
+            institutions={institutions}
+            addInstitution={addInstitution}
             onSave={handleSave}
             onDelete={modal.mode === 'edit' ? () => setConfirm({ id: modal.item.id, name: modal.item.name }) : undefined}
             onClose={() => setModal(null)}

@@ -10,7 +10,8 @@ import Income      from './pages/Income';
 import Investments from './pages/Investments';
 import Goals       from './pages/Goals';
 import Insurance   from './pages/Insurance';
-import Liabilities from './pages/Liabilities';
+import Liabilities   from './pages/Liabilities';
+import Institutions  from './pages/Institutions';
 
 export default function App() {
   return (
@@ -25,7 +26,8 @@ export default function App() {
             <Route path="investments" element={<ErrorBoundary><Investments /></ErrorBoundary>} />
             <Route path="goals"       element={<ErrorBoundary><Goals /></ErrorBoundary>}       />
             <Route path="insurance"   element={<ErrorBoundary><Insurance /></ErrorBoundary>}   />
-            <Route path="liabilities" element={<ErrorBoundary><Liabilities /></ErrorBoundary>} />
+            <Route path="liabilities"  element={<ErrorBoundary><Liabilities /></ErrorBoundary>}  />
+            <Route path="institutions" element={<ErrorBoundary><Institutions /></ErrorBoundary>} />
           </Route>
         </Routes>
       </AppProvider>

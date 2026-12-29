@@ -1,9 +1,9 @@
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Home, Briefcase, Wallet, HandCoins, TrendingUp, Target, ShieldCheck, Landmark } from 'lucide-react';
+import { Home, Briefcase, Wallet, HandCoins, TrendingUp, Target, ShieldCheck, Landmark, Building2 } from 'lucide-react';
 import { FONT, C, NAV } from '../../utils/constants';
 import { useApp } from '../../context/AppContext';
 
-const NAV_ICONS = { Home, Briefcase, Wallet, HandCoins, TrendingUp, Target, ShieldCheck, Landmark };
+const NAV_ICONS = { Home, Briefcase, Wallet, HandCoins, TrendingUp, Target, ShieldCheck, Landmark, Building2 };
 
 function initials(name) {
   if (!name) return '?';
