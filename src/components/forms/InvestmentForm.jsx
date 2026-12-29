@@ -4,12 +4,13 @@ import { Field, Input, Select, Textarea, Row2, FormActions } from './Field';
 import { FONT, C, INST_TYPES } from '../../utils/constants';
 
 const today = () => new Date().toISOString().slice(0, 10);
-const UNIT_BASED = ['Mutual Fund', 'ETF', 'Equity'];
+const UNIT_BASED  = ['Mutual Fund', 'ETF', 'Equity'];
+const DATE_BOUND  = ['Fixed Deposit', 'Pension', 'Bonds', 'Fixed Income', 'Other'];
 
 const BLANK = {
   name: '', investment_type: 'Mutual Fund', institution_id: '', currency: 'INR', current_value: '',
   current_units: '', expected_return: '', country: 'IN', owner: 'Self',
-  identifier: '', sip_amount: '', start_date: today(), notes: '',
+  identifier: '', sip_amount: '', start_date: today(), end_date: '', notes: '',
 };
 
 export function InvestmentForm({ initial, initialAllocations = [], goals = [], institutions = [], addInstitution, onSave, onDelete, onClose }) {
@@ -49,7 +50,8 @@ export function InvestmentForm({ initial, initialAllocations = [], goals = [], i
 
   const setPct = (id, val) => setAllocs(prev => prev.map(a => a.goalId === id ? { ...a, pct: Number(val) } : a));
 
-  const isUnitBased = UNIT_BASED.includes(f.investment_type);
+  const isUnitBased  = UNIT_BASED.includes(f.investment_type);
+  const isDateBound  = DATE_BOUND.includes(f.investment_type);
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -121,10 +123,18 @@ export function InvestmentForm({ initial, initialAllocations = [], goals = [], i
       </Row2>
       <Row2>
         <Field label="Start Date"><Input type="date" value={f.start_date} onChange={e => set('start_date', e.target.value)} /></Field>
+        {isDateBound
+          ? <Field label="End / Maturity Date"><Input type="date" value={f.end_date} onChange={e => set('end_date', e.target.value)} /></Field>
+          : <Field label="Expected Annual Return (%)" hint="Used in goal projections">
+              <Input type="number" step="any" min={0} max={50} value={f.expected_return} onChange={e => set('expected_return', e.target.value)} placeholder="e.g. 12" />
+            </Field>
+        }
+      </Row2>
+      {isDateBound && (
         <Field label="Expected Annual Return (%)" hint="Used in goal projections">
           <Input type="number" step="any" min={0} max={50} value={f.expected_return} onChange={e => set('expected_return', e.target.value)} placeholder="e.g. 12" />
         </Field>
-      </Row2>
+      )}
 
       <Field label="Goal Allocations" hint="Link this investment to goals. Allocate what % counts towards each goal.">
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>

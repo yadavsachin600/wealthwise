@@ -260,6 +260,11 @@ export default function Investments() {
                   <Repeat size={11} /> SIP {fmts(toINR(inv.sip_amount, inv.currency, rate))}/mo
                 </span>
               )}
+              {inv.end_date && (
+                <span style={{ fontFamily: FONT, fontSize: 12, color: C.warn, background: C.warnLight, borderRadius: 99, padding: '2px 8px', fontWeight: 500 }}>
+                  Matures {inv.end_date}
+                </span>
+              )}
             </div>
             <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexShrink: 0 }}>
               <span
