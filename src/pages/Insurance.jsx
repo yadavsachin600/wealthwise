@@ -97,15 +97,21 @@ export default function Insurance() {
       {drawer && (
         <Drawer title={drawer.policy_name} onClose={() => setDrawer(null)}>
           <DetailRow label="Insurer"      value={drawer.insurer} />
+          {drawer.policy_number && <DetailRow label="Policy No."   value={drawer.policy_number} />}
           <DetailRow label="Type"         value={drawer.insurance_type} />
           <DetailRow label="Status"       value={drawer.status} color={STATUS_COLORS[drawer.status]} />
           <DetailRow label="Cover Amount" value={fmt(drawer.cover_amount, drawer.currency)} color={C.primary} />
           <DetailRow label="Premium"      value={`${fmt(drawer.premium_amount, drawer.currency)} / ${drawer.frequency}`} />
           <DetailRow label="Due Date"     value={drawer.premium_due_date} />
           <DetailRow label="Start Date"   value={drawer.policy_start_date} />
-          {drawer.insured_members && <DetailRow label="Insured" value={drawer.insured_members} />}
-          {drawer.linked_asset_id && <DetailRow label="Linked Asset" value={assets.find(a => a.id === drawer.linked_asset_id)?.name || '—'} />}
-          {drawer.notes && <DetailRow label="Notes" value={drawer.notes} />}
+          {drawer.maturity_date  && <DetailRow label="Maturity Date"   value={drawer.maturity_date} />}
+          {drawer.policy_term    && <DetailRow label="Policy Term"     value={drawer.policy_term} />}
+          {drawer.paying_term    && <DetailRow label="Paying Term"     value={drawer.paying_term} />}
+          {drawer.insured_members && <DetailRow label="Insured"        value={drawer.insured_members} />}
+          {drawer.nominee_name   && <DetailRow label="Nominee"         value={drawer.nominee_name} />}
+          {drawer.agent_name     && <DetailRow label="Agent"           value={drawer.agent_name} />}
+          {drawer.linked_asset_id && <DetailRow label="Linked Asset"   value={assets.find(a => a.id === drawer.linked_asset_id)?.name || '—'} />}
+          {drawer.notes          && <DetailRow label="Notes"           value={drawer.notes} />}
           <div style={{ marginTop: 16 }}>
             <Button label="Edit" onClick={() => { setDrawer(null); setModal({ mode: 'edit', item: drawer }); }} small />
           </div>
