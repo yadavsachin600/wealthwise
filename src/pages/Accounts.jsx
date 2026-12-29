@@ -212,8 +212,11 @@ export default function Accounts() {
             <DetailRow label="Interest Rate" value={drawer.interest_rate > 0 ? `${drawer.interest_rate}%` : 'None'} color={drawer.interest_rate > 0 ? C.accent : C.textSoft} />
             {drawer.interest_rate > 0 && <DetailRow label="Annual Earnings" value={`+${fmt(toINR(drawer.balance, drawer.currency, rate) * drawer.interest_rate / 100, 'INR')}`} color={C.accent} />}
             <DetailRow label="Unallocated" value={fmt(drawerUnallocated, drawer.currency)} color={drawerUnallocated < 0 ? C.danger : C.accent} />
-            {drawer.account_number && <DetailRow label="Account No." value={`••••${drawer.account_number}`} />}
-            {drawer.notes && <DetailRow label="Notes" value={drawer.notes} />}
+            {drawer.account_number    && <DetailRow label="Account No."   value={`••••${drawer.account_number}`} />}
+            {drawer.opening_date      && <DetailRow label="Opened"        value={drawer.opening_date} />}
+            {drawer.nominee_name      && <DetailRow label="Nominee"       value={drawer.nominee_name} />}
+            {drawer.registered_address && <DetailRow label="Reg. Address" value={drawer.registered_address} />}
+            {drawer.notes             && <DetailRow label="Notes"         value={drawer.notes} />}
             {drawerLinks.length > 0 && (
               <div style={{ marginTop: 16 }}>
                 <div style={{ fontFamily: FONT, fontSize: 12, color: C.textSoft, textTransform: 'uppercase', letterSpacing: 0.4, marginBottom: 8 }}>Allocated to Goals</div>

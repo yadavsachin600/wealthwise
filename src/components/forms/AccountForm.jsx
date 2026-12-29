@@ -3,7 +3,7 @@ import { X } from 'lucide-react';
 import { Field, Input, Select, Textarea, Row2, FormActions } from './Field';
 import { FONT, C, INST_TYPES } from '../../utils/constants';
 
-const BLANK = { name: '', institution_id: '', account_type: 'Savings', currency: 'INR', balance: '', interest_rate: '', country: 'IN', owner: 'Self', account_number: '', notes: '' };
+const BLANK = { name: '', institution_id: '', account_type: 'Savings', currency: 'INR', balance: '', interest_rate: '', country: 'IN', owner: 'Self', account_number: '', opening_date: '', nominee_name: '', registered_address: '', notes: '' };
 
 export function AccountForm({ initial, initialAllocations = [], goals = [], institutions = [], addInstitution, onSave, onDelete, onClose }) {
   const [f, setF] = useState(initial ? { ...BLANK, ...initial } : BLANK);
@@ -102,6 +102,11 @@ export function AccountForm({ initial, initialAllocations = [], goals = [], inst
         <Field label="Owner"><Select value={f.owner} onChange={e => set('owner', e.target.value)}>{['Self', 'Partner', 'Joint'].map(o => <option key={o}>{o}</option>)}</Select></Field>
         <Field label="Account Number (last 4)" hint="Optional — for identification only"><Input value={f.account_number} onChange={e => set('account_number', e.target.value)} placeholder="e.g. 4521" maxLength={4} /></Field>
       </Row2>
+      <Row2>
+        <Field label="Account Opening Date"><Input type="date" value={f.opening_date} onChange={e => set('opening_date', e.target.value)} /></Field>
+        <Field label="Nominee Name"><Input value={f.nominee_name} onChange={e => set('nominee_name', e.target.value)} placeholder="e.g. Sneha Yadav" /></Field>
+      </Row2>
+      <Field label="Registered Address"><Textarea value={f.registered_address} onChange={e => set('registered_address', e.target.value)} placeholder="Branch address or correspondence address" /></Field>
 
       <Field label="Goal Allocations" hint="Earmark part of this balance toward goals — the rest counts as unallocated cash.">
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
