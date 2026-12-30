@@ -2,8 +2,8 @@ import { useState, useMemo } from 'react';
 import { ArrowUp, ArrowDown, ArrowUpDown } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
-  LineChart, Line, XAxis, YAxis, CartesianGrid,
-  Tooltip, ResponsiveContainer, Legend,
+  AreaChart, Area, XAxis, YAxis, CartesianGrid,
+  Tooltip, ResponsiveContainer,
 } from 'recharts';
 import { useApp } from '../context/AppContext';
 import { useToastCtx } from '../components/layout/AppShell';
@@ -53,7 +53,8 @@ export default function Accounts() {
 
   const historyData = useMemo(() => {
     if (!allLogs) return [];
-    return buildAccountsHistory(allLogs, accounts, accountGoalLinks, rate, period, currentYear);
+    return buildAccountsHistory(allLogs, accounts, accountGoalLinks, rate, period, currentYear)
+      .map(d => ({ ...d, allocated: d.totalBalance - d.unallocated }));
   }, [allLogs, accounts, accountGoalLinks, rate, period, currentYear]);
 
   const toggleSort = (col) => {
@@ -127,7 +128,17 @@ export default function Accounts() {
 
           {historyData.length > 1 ? (
             <ResponsiveContainer width="100%" height={160}>
-              <LineChart data={historyData} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
+              <AreaChart data={historyData} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
+                <defs>
+                  <linearGradient id="allocGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%"  stopColor={C.indigo} stopOpacity={0.6} />
+                    <stop offset="95%" stopColor={C.indigo} stopOpacity={0.15} />
+                  </linearGradient>
+                  <linearGradient id="unallocGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%"  stopColor={C.warn} stopOpacity={0.55} />
+                    <stop offset="95%" stopColor={C.warn} stopOpacity={0.1}  />
+                  </linearGradient>
+                </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke={C.borderLight} vertical={false} />
                 <XAxis dataKey="month" tick={{ fontFamily: FONT, fontSize: 11, fill: C.textSoft }} axisLine={false} tickLine={false} />
                 <YAxis tickFormatter={v => fmtShort(v, cur, rate)} tick={{ fontFamily: FONT, fontSize: 11, fill: C.textSoft }} axisLine={false} tickLine={false} width={52} />
@@ -135,9 +146,9 @@ export default function Accounts() {
                   contentStyle={{ fontFamily: FONT, fontSize: 12, border: `1px solid ${C.border}`, borderRadius: 8 }}
                   formatter={(val, name) => [fmts(val), name]}
                 />
-                <Line type="monotone" dataKey="totalBalance" name="Total Balance" stroke={C.primary} strokeWidth={2} dot={false} activeDot={{ r: 4 }} />
-                <Line type="monotone" dataKey="unallocated"  name="Unallocated"   stroke={C.indigo}  strokeWidth={1.5} strokeDasharray="5 3" dot={false} activeDot={{ r: 4 }} />
-              </LineChart>
+                <Area type="monotone" dataKey="allocated"   name="Allocated Cash"   stackId="1" stroke={C.indigo} strokeWidth={2}   fill="url(#allocGrad)"   dot={false} activeDot={{ r: 4 }} />
+                <Area type="monotone" dataKey="unallocated" name="Unallocated Cash"  stackId="1" stroke={C.warn}  strokeWidth={1.5} fill="url(#unallocGrad)" dot={false} activeDot={{ r: 4 }} />
+              </AreaChart>
             </ResponsiveContainer>
           ) : (
             <div style={{ height: 160, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: FONT, fontSize: 13, color: C.textSoft, textAlign: 'center' }}>
@@ -148,13 +159,11 @@ export default function Accounts() {
           {/* Legend */}
           <div style={{ display: 'flex', gap: 16, marginTop: 12, paddingTop: 10, borderTop: `1px solid ${C.borderLight}` }}>
             {[
-              { label: 'Total Balance', color: C.primary, dash: false },
-              { label: 'Unallocated',   color: C.indigo,  dash: true  },
+              { label: 'Allocated Cash',   color: C.indigo },
+              { label: 'Unallocated Cash', color: C.warn   },
             ].map(item => (
               <span key={item.label} style={{ display: 'flex', alignItems: 'center', gap: 6, fontFamily: FONT, fontSize: 12, color: C.textMid }}>
-                <span style={{ width: 20, height: 2, background: item.color, display: 'inline-block', borderRadius: 2,
-                  ...(item.dash ? { backgroundImage: `repeating-linear-gradient(to right, ${item.color} 0, ${item.color} 5px, transparent 5px, transparent 8px)`, background: 'none' } : {})
-                }} />
+                <span style={{ width: 12, height: 12, borderRadius: 3, background: item.color, opacity: 0.7, display: 'inline-block' }} />
                 {item.label}
               </span>
             ))}
