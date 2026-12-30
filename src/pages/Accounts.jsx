@@ -1,5 +1,10 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { ArrowUp, ArrowDown, ArrowUpDown } from 'lucide-react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import {
+  LineChart, Line, XAxis, YAxis, CartesianGrid,
+  Tooltip, ResponsiveContainer, Legend,
+} from 'recharts';
 import { useApp } from '../context/AppContext';
 import { useToastCtx } from '../components/layout/AppShell';
 import { useAccounts } from '../hooks/useAccounts';
@@ -7,6 +12,8 @@ import { useGoals } from '../hooks/useGoals';
 import { useInstitutions } from '../hooks/useInstitutions';
 import { toINR, fmtFull, fmtShort } from '../utils/currency';
 import { calcAccountAllocation } from '../utils/finance';
+import { buildAccountsHistory } from '../utils/updateLogQueries';
+import { db } from '../db/db';
 import { SectionHeader } from '../components/shared/SectionHeader';
 import { DetailRow } from '../components/shared/DetailRow';
 import { StatCard } from '../components/ui/StatCard';
@@ -39,6 +46,15 @@ export default function Accounts() {
   const [confirm, setConfirm] = useState(false);
   const [sortBy,  setSortBy]  = useState('name');
   const [sortDir, setSortDir] = useState('asc');
+  const [period,  setPeriod]  = useState('thisYear');
+
+  const currentYear = new Date().getFullYear();
+  const allLogs = useLiveQuery(() => db.updateLog.where('wallet_id').equals(walletId).toArray(), [walletId]);
+
+  const historyData = useMemo(() => {
+    if (!allLogs) return [];
+    return buildAccountsHistory(allLogs, accounts, accountGoalLinks, rate, period, currentYear);
+  }, [allLogs, accounts, accountGoalLinks, rate, period, currentYear]);
 
   const toggleSort = (col) => {
     if (sortBy === col) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
@@ -93,13 +109,100 @@ export default function Accounts() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       <SectionHeader title="Accounts & Cash" sub="Bank accounts and liquid cash" btnLabel="+ Add Account" onBtn={() => setModal({ mode: 'add' })} />
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5,1fr)', gap: 10 }}>
-        <StatCard label="Total Balance"   value={fmts(totalBal)}         color={C.primary} bg={C.primaryLight} />
-        <StatCard label="Unallocated Cash" value={fmts(unallocatedTotal)} color={C.accent} bg={C.accentLight} sub="Not earmarked for a goal" />
-        <StatCard label="Annual Interest" value={fmts(annualInterest)}   color={C.indigo}  bg={C.indigoLight}  sub={`Avg ${wavgRate.toFixed(1)}% rate`} />
-        <StatCard label="INR Accounts"    value={fmtShort(totalINR, 'INR', rate)} color={C.text} bg={C.surfaceAlt} sub={`${accounts.filter(a => a.currency === 'INR').length} accounts`} />
-        <StatCard label="USD Accounts"    value={`$${Math.round(totalUSD).toLocaleString()}`} color={C.warn} bg={C.warnLight} sub={`${accounts.filter(a => a.currency === 'USD').length} accounts`} />
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 300px', gap: 14, alignItems: 'stretch' }}>
+
+        {/* Balance trend chart */}
+        <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 12, padding: '20px 22px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 16 }}>
+            <div>
+              <div style={{ fontFamily: FONT, fontSize: 11, color: C.textSoft, textTransform: 'uppercase', letterSpacing: 0.7, marginBottom: 4 }}>Total Balance</div>
+              <div style={{ fontFamily: FONT, fontSize: 28, fontWeight: 700, color: C.text, lineHeight: 1 }}>{fmts(totalBal)}</div>
+            </div>
+            <div style={{ display: 'flex', gap: 6 }}>
+              {[['thisYear','This Year'],['lastYear','Last Year'],['allTime','All Time']].map(([v, l]) => (
+                <button key={v} onClick={() => setPeriod(v)} style={{ fontFamily: FONT, fontSize: 12, padding: '4px 10px', borderRadius: 6, border: `1px solid ${period === v ? C.primary : C.border}`, background: period === v ? C.primary : 'transparent', color: period === v ? '#fff' : C.textMid, cursor: 'pointer' }}>{l}</button>
+              ))}
+            </div>
+          </div>
+
+          {historyData.length > 1 ? (
+            <ResponsiveContainer width="100%" height={160}>
+              <LineChart data={historyData} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke={C.borderLight} vertical={false} />
+                <XAxis dataKey="month" tick={{ fontFamily: FONT, fontSize: 11, fill: C.textSoft }} axisLine={false} tickLine={false} />
+                <YAxis tickFormatter={v => fmtShort(v, cur, rate)} tick={{ fontFamily: FONT, fontSize: 11, fill: C.textSoft }} axisLine={false} tickLine={false} width={52} />
+                <Tooltip
+                  contentStyle={{ fontFamily: FONT, fontSize: 12, border: `1px solid ${C.border}`, borderRadius: 8 }}
+                  formatter={(val, name) => [fmts(val), name]}
+                />
+                <Line type="monotone" dataKey="totalBalance" name="Total Balance" stroke={C.primary} strokeWidth={2} dot={false} activeDot={{ r: 4 }} />
+                <Line type="monotone" dataKey="unallocated"  name="Unallocated"   stroke={C.indigo}  strokeWidth={1.5} strokeDasharray="5 3" dot={false} activeDot={{ r: 4 }} />
+              </LineChart>
+            </ResponsiveContainer>
+          ) : (
+            <div style={{ height: 160, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: FONT, fontSize: 13, color: C.textSoft, textAlign: 'center' }}>
+              Use Quick Update monthly to track balance trends
+            </div>
+          )}
+
+          {/* Legend */}
+          <div style={{ display: 'flex', gap: 16, marginTop: 12, paddingTop: 10, borderTop: `1px solid ${C.borderLight}` }}>
+            {[
+              { label: 'Total Balance', color: C.primary, dash: false },
+              { label: 'Unallocated',   color: C.indigo,  dash: true  },
+            ].map(item => (
+              <span key={item.label} style={{ display: 'flex', alignItems: 'center', gap: 6, fontFamily: FONT, fontSize: 12, color: C.textMid }}>
+                <span style={{ width: 20, height: 2, background: item.color, display: 'inline-block', borderRadius: 2,
+                  ...(item.dash ? { backgroundImage: `repeating-linear-gradient(to right, ${item.color} 0, ${item.color} 5px, transparent 5px, transparent 8px)`, background: 'none' } : {})
+                }} />
+                {item.label}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        {/* 2×2 stat grid */}
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gridTemplateRows: '1fr 1fr', gap: 10 }}>
+          <StatCard label="Unallocated Cash" value={fmts(unallocatedTotal)} color={C.accent} bg={C.accentLight} sub="Not earmarked" />
+          <StatCard label="Annual Interest (est.)"  value={fmts(annualInterest)}   color={C.indigo}  bg={C.indigoLight}  sub={`Avg ${wavgRate.toFixed(1)}%`} />
+          <StatCard label="INR Accounts"     value={fmtShort(totalINR, 'INR', rate)} color={C.text} bg={C.surfaceAlt} sub={`${accounts.filter(a => a.currency === 'INR').length} accounts`} />
+          <StatCard label="USD Accounts"     value={`$${Math.round(totalUSD).toLocaleString()}`} color={C.warn} bg={C.warnLight} sub={`${accounts.filter(a => a.currency === 'USD').length} accounts`} />
+        </div>
+
       </div>
+
+      {/* Balance by Type — segmented bar */}
+      {totalBal > 0 && (() => {
+        const typeBreakdown = ['Savings', 'Checking', 'NRE', 'NRO', 'Cash', 'Current', 'Other']
+          .map(type => ({ type, typeBal: accounts.filter(a => a.account_type === type).reduce((s, a) => s + toINR(a.balance, a.currency, rate), 0) }))
+          .filter(({ typeBal }) => typeBal > 0)
+          .sort((a, b) => b.typeBal - a.typeBal);
+        return (
+          <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 12, padding: '16px 22px' }}>
+            <div style={{ fontFamily: FONT, fontWeight: 600, fontSize: 13, color: C.text, marginBottom: 12 }}>Balance by Type</div>
+            {/* Segmented bar */}
+            <div style={{ display: 'flex', borderRadius: 99, overflow: 'hidden', height: 10, gap: 2, marginBottom: 14 }}>
+              {typeBreakdown.map(({ type, typeBal }) => (
+                <div key={type} style={{ flex: `0 0 calc(${(typeBal / totalBal * 100).toFixed(2)}% - 2px)`, background: ACCT_COLORS[type] || C.textSoft, height: '100%', minWidth: 2 }} />
+              ))}
+            </div>
+            {/* Legend row */}
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 24px' }}>
+              {typeBreakdown.map(({ type, typeBal }) => {
+                const pct = (typeBal / totalBal * 100).toFixed(0);
+                return (
+                  <div key={type} style={{ display: 'flex', alignItems: 'center', gap: 7, fontFamily: FONT }}>
+                    <span style={{ width: 9, height: 9, borderRadius: 2, background: ACCT_COLORS[type] || C.textSoft, flexShrink: 0, display: 'inline-block' }} />
+                    <span style={{ fontSize: 12, color: C.textMid }}>{type}</span>
+                    <span style={{ fontSize: 12, fontWeight: 600, color: C.text }}>{fmts(typeBal)}</span>
+                    <span style={{ fontSize: 11, color: C.textSoft }}>{pct}%</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })()}
 
       <Card>
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
@@ -112,12 +215,12 @@ export default function Accounts() {
               { label: 'Owner',       col: 'owner'         },
               { label: 'Interest',    col: 'interest_rate' },
               { label: 'Balance',     col: 'balance'       },
-              { label: 'Annual Earn', col: null            },
+              { label: 'Annual Earn (est.)', col: null      },
               { label: '',            col: null            },
             ].map(({ label, col }) => (
               <th key={label}
                 onClick={col ? () => toggleSort(col) : undefined}
-                style={{ fontFamily: FONT, fontSize: 12, fontWeight: 600, color: col ? C.primary : C.textSoft, textAlign: 'left', padding: '8px 12px', textTransform: 'uppercase', letterSpacing: 0.4, whiteSpace: 'nowrap', cursor: col ? 'pointer' : 'default', userSelect: 'none' }}
+                style={{ fontFamily: FONT, fontSize: 12, fontWeight: 500, color: C.textSoft, textAlign: 'left', padding: '8px 12px', textTransform: 'uppercase', letterSpacing: 0.4, whiteSpace: 'nowrap', cursor: col ? 'pointer' : 'default', userSelect: 'none' }}
               >
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>
                   {label}
@@ -152,48 +255,6 @@ export default function Accounts() {
         <button onClick={() => setModal({ mode: 'add' })} style={{ fontFamily: FONT, marginTop: 12, width: '100%', padding: 9, border: `1.5px dashed ${C.border}`, borderRadius: 8, background: 'transparent', color: C.textSoft, fontSize: 14, cursor: 'pointer' }}>+ Add Account</button>
       </Card>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-        <Card>
-          <div style={{ fontFamily: FONT, fontWeight: 600, fontSize: 14, color: C.text, marginBottom: 12 }}>Balance by Type</div>
-          {['Savings', 'Checking', 'NRE', 'NRO', 'Cash', 'Current', 'Other']
-            .map(type => ({ type, typeBal: accounts.filter(a => a.account_type === type).reduce((s, a) => s + toINR(a.balance, a.currency, rate), 0) }))
-            .filter(({ typeBal }) => typeBal > 0)
-            .sort((a, b) => b.typeBal - a.typeBal)
-            .map(({ type, typeBal }) => {
-            const pct = totalBal > 0 ? (typeBal / totalBal * 100).toFixed(0) : 0;
-            return (
-              <div key={type} style={{ marginBottom: 10 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: FONT, fontSize: 12, color: C.textMid, marginBottom: 4 }}>
-                  <span><Tag label={type} color={ACCT_COLORS[type] || C.textSoft} /><span style={{ marginLeft: 8 }}>{fmts(typeBal)}</span></span>
-                  <span style={{ color: C.text }}>{pct}%</span>
-                </div>
-                <div style={{ background: C.surfaceAlt, borderRadius: 99, height: 5, overflow: 'hidden' }}>
-                  <div style={{ width: `${pct}%`, height: '100%', background: ACCT_COLORS[type] || C.textSoft, borderRadius: 99 }} />
-                </div>
-              </div>
-            );
-          })}
-        </Card>
-        <Card>
-          <div style={{ fontFamily: FONT, fontWeight: 600, fontSize: 14, color: C.text, marginBottom: 12 }}>Interest Earnings</div>
-          {accounts.filter(a => a.interest_rate > 0).map((a, i, arr) => {
-            const earnINR = toINR(a.balance, a.currency, rate) * a.interest_rate / 100;
-            return (
-              <div key={a.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderBottom: i < arr.length - 1 ? `1px solid ${C.borderLight}` : 'none' }}>
-                <div>
-                  <div style={{ fontFamily: FONT, fontSize: 14, color: C.text }}>{a.name}</div>
-                  <div style={{ fontFamily: FONT, fontSize: 12, color: C.textSoft }}>{a.interest_rate}%</div>
-                </div>
-                <div style={{ fontFamily: FONT, fontSize: 13, fontWeight: 600, color: C.accent }}>+{fmts(earnINR)}/yr</div>
-              </div>
-            );
-          })}
-          <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 0 0', fontFamily: FONT, fontSize: 14, fontWeight: 600, borderTop: `1px solid ${C.border}`, marginTop: 4 }}>
-            <span style={{ color: C.textMid }}>Total / year</span>
-            <span style={{ color: C.accent }}>+{fmts(annualInterest)}</span>
-          </div>
-        </Card>
-      </div>
 
       {modal && (
         <Modal title={modal.mode === 'add' ? 'Add Account' : 'Edit Account'} onClose={() => setModal(null)}>

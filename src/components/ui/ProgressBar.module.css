@@ -1,7 +1,7 @@
 .track {
   border-radius: 99px;
   overflow: hidden;
-  background: var(--color-surface-alt);
+  background: #d5d5d5;
 }
 
 .fill {

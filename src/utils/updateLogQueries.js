@@ -69,6 +69,54 @@ export function buildNetWorthHistory(logs, assets, accounts, investments, liabil
   }));
 }
 
+export function buildAccountsHistory(logs, accounts, accountGoalLinks, rate, period, currentYear) {
+  const now = new Date();
+  const dates = [];
+
+  if (period === 'thisYear') {
+    for (let m = 0; m <= now.getMonth(); m++) {
+      dates.push({
+        label: new Date(currentYear, m, 1).toLocaleString('en-IN', { month: 'short' }),
+        date: monthEnd(currentYear, m),
+      });
+    }
+  } else if (period === 'lastYear') {
+    for (let m = 0; m < 12; m++) {
+      dates.push({
+        label: new Date(currentYear - 1, m, 1).toLocaleString('en-IN', { month: 'short' }),
+        date: monthEnd(currentYear - 1, m),
+      });
+    }
+  } else {
+    if (!logs.length) return [];
+    const earliest = logs.reduce((min, l) => (l.created_at < min ? l.created_at : min), logs[0].created_at);
+    let y = new Date(earliest).getFullYear(), m = new Date(earliest).getMonth();
+    while (y < now.getFullYear() || (y === now.getFullYear() && m <= now.getMonth())) {
+      dates.push({
+        label: `${new Date(y, m, 1).toLocaleString('en-IN', { month: 'short' })} ${y}`,
+        date: monthEnd(y, m),
+      });
+      if (++m > 11) { m = 0; y++; }
+    }
+  }
+
+  return dates.map(({ label, date }) => {
+    let totalBalance = 0;
+    let unallocated = 0;
+    accounts.forEach(a => {
+      const bal = toINR(valueAtDate(logs, a.id, 'balance', a.balance, date), a.currency, rate);
+      totalBalance += bal;
+      const links = (accountGoalLinks || []).filter(l => l.account_id === a.id);
+      const allocated = links.reduce((s, l) => {
+        const histBal = valueAtDate(logs, a.id, 'balance', a.balance, date);
+        return s + (l.alloc_type === 'percent' ? histBal * (l.value / 100) : l.value);
+      }, 0);
+      unallocated += toINR(Math.max((valueAtDate(logs, a.id, 'balance', a.balance, date)) - allocated, 0), a.currency, rate);
+    });
+    return { month: label, totalBalance: Math.round(totalBalance), unallocated: Math.round(unallocated) };
+  });
+}
+
 export function buildDebtHistory(logs, liabilities, rate, period, currentYear) {
   const now = new Date();
   const dates = [];
