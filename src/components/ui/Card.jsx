@@ -1,4 +1,4 @@
-import { C } from '../../utils/constants';
+import styles from './Card.module.css';
 
 export function Card({ children, style = {}, onClick, draggable, onDragStart, onDragOver, onDrop, onDragEnd }) {
   return (
@@ -9,13 +9,8 @@ export function Card({ children, style = {}, onClick, draggable, onDragStart, on
       onDragOver={onDragOver}
       onDrop={onDrop}
       onDragEnd={onDragEnd}
-      style={{
-        background: C.surface, borderRadius: 12, border: `1px solid ${C.border}`,
-        padding: '16px 18px', cursor: onClick ? 'pointer' : undefined,
-        transition: onClick ? 'box-shadow 0.15s' : undefined, ...style,
-      }}
-      onMouseEnter={e => { if (onClick) e.currentTarget.style.boxShadow = '0 2px 12px rgba(0,0,0,0.08)'; }}
-      onMouseLeave={e => { if (onClick) e.currentTarget.style.boxShadow = 'none'; }}
+      className={`${styles.card}${onClick ? ` ${styles.clickable}` : ''}`}
+      style={style}
     >
       {children}
     </div>

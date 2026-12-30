@@ -1,0 +1,30 @@
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--color-border-light);
+}
+
+.label {
+  font-family: var(--font-base);
+  font-size: 13px;
+  color: var(--color-text-mid);
+}
+
+.valueWrap {
+  text-align: right;
+}
+
+.value {
+  font-family: var(--font-base);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-text);
+}
+
+.sub {
+  font-family: var(--font-base);
+  font-size: 12px;
+  color: var(--color-text-soft);
+}

@@ -1,0 +1,25 @@
+.label {
+  font-family: var(--font-base);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+  color: var(--color-text-soft);
+}
+
+.value {
+  font-family: var(--font-base);
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  line-height: 1;
+  color: var(--color-text);
+}
+
+.sub {
+  font-family: var(--font-base);
+  font-size: 12px;
+  margin-top: 5px;
+  color: var(--color-text-soft);
+}

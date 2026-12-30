@@ -1,0 +1,39 @@
+.btn {
+  font-family: var(--font-base);
+  border-radius: 8px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: opacity 0.12s;
+}
+
+.btn:hover {
+  opacity: 0.88;
+}
+
+.regular {
+  padding: 7px 16px;
+  font-size: 14px;
+}
+
+.small {
+  padding: 5px 12px;
+  font-size: 12px;
+}
+
+.primary {
+  background: var(--color-primary);
+  color: #fff;
+  border: none;
+}
+
+.ghost {
+  background: transparent;
+  color: var(--color-text-mid);
+  border: 1px solid var(--color-border);
+}
+
+.danger {
+  background: var(--color-danger);
+  color: #fff;
+  border: none;
+}

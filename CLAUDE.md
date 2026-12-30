@@ -1,0 +1,2 @@
+- Read the entire dashboard instruction before writing code; install Recharts with `npm install recharts`.
+- Keep the existing UI as extracted; do not redesign it unless asked.
