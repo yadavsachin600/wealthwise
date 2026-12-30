@@ -161,6 +161,18 @@ export async function seedDatabase() {
     { id:'g5', wallet_id:walletId, name:'Family Vacation',   goal_type:'Travel',        icon:'✈️', target_currency:'INR', target_amount:800000,   target_year:2025, start_date:'2024-01-01', color:'#DB2777', priority:5, is_achieved:false, notes:'Europe trip', created_at:now, updated_at:now },
   ]);
 
+  await db.accountTransactions.bulkAdd([
+    { id:uid(), wallet_id:walletId, account_id:'acc1', date:'2026-03-31', type:'Interest Credit',         direction:'credit', amount:29750,  currency:'INR', notes:'FY 2025-26 interest @ 3.5%', reference_number:'', is_active:true, created_at:now },
+    { id:uid(), wallet_id:walletId, account_id:'acc1', date:'2026-03-31', type:'TDS Deducted',            direction:'debit',  amount:2975,   currency:'INR', notes:'TDS on interest FY 2025-26',  reference_number:'', is_active:true, created_at:now },
+    { id:uid(), wallet_id:walletId, account_id:'acc1', date:'2025-03-31', type:'Interest Credit',         direction:'credit', amount:28000,  currency:'INR', notes:'FY 2024-25 interest',          reference_number:'', is_active:true, created_at:now },
+    { id:uid(), wallet_id:walletId, account_id:'acc1', date:'2025-03-31', type:'TDS Deducted',            direction:'debit',  amount:2800,   currency:'INR', notes:'TDS on interest FY 2024-25',   reference_number:'', is_active:true, created_at:now },
+    { id:uid(), wallet_id:walletId, account_id:'acc1', date:'2026-02-10', type:'Loan Repayment Received', direction:'credit', amount:150000, currency:'INR', notes:'Brother repaid personal loan',  reference_number:'UPI-8832941',  is_active:true, created_at:now },
+    { id:uid(), wallet_id:walletId, account_id:'acc2', date:'2026-03-31', type:'Interest Credit',         direction:'credit', amount:5940,   currency:'INR', notes:'FY 2025-26 interest @ 2.7%',  reference_number:'', is_active:true, created_at:now },
+    { id:uid(), wallet_id:walletId, account_id:'acc2', date:'2026-01-15', type:'Cash Deposit',            direction:'credit', amount:50000,  currency:'INR', notes:'Transferred from HDFC',         reference_number:'NEFT-7712',    is_active:true, created_at:now },
+    { id:uid(), wallet_id:walletId, account_id:'acc4', date:'2026-03-15', type:'Interest Credit',         direction:'credit', amount:92,     currency:'USD', notes:'Q1 2026 interest credit',       reference_number:'', is_active:true, created_at:now },
+    { id:uid(), wallet_id:walletId, account_id:'acc4', date:'2025-12-31', type:'Interest Credit',         direction:'credit', amount:85,     currency:'USD', notes:'FY 2025 interest credit',       reference_number:'', is_active:true, created_at:now },
+  ]);
+
   await db.insurance.bulkAdd([
     { id:'ins1', wallet_id:walletId, policy_name:'LIC Term Life',         insurer:'LIC',         policy_number:'', insurance_type:'Life',     currency:'INR', cover_amount:10000000, premium_amount:28000, frequency:'Annual', premium_due_date:'2026-03-15', policy_start_date:'2018-03-15', policy_end_date:'', insured_members:'Sachin',        linked_asset_id:null, country:'IN', status:'Active',   notes:'', created_at:now, updated_at:now },
     { id:'ins2', wallet_id:walletId, policy_name:'Star Health Family',    insurer:'Star Health', policy_number:'', insurance_type:'Health',   currency:'INR', cover_amount:1000000,  premium_amount:32000, frequency:'Annual', premium_due_date:'2025-06-30', policy_start_date:'2020-06-30', policy_end_date:'', insured_members:'Sachin, Kirti', linked_asset_id:null, country:'IN', status:'Active',   notes:'', created_at:now, updated_at:now },

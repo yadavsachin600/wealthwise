@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { ArrowUp, ArrowDown, ArrowUpDown } from 'lucide-react';
+import { ArrowUp, ArrowDown, ArrowUpDown, Plus, TrendingUp, TrendingDown } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid,
@@ -24,7 +24,9 @@ import { Drawer } from '../components/ui/Drawer';
 import { Confirm } from '../components/ui/Confirm';
 import { Button } from '../components/ui/Button';
 import { AccountForm } from '../components/forms/AccountForm';
+import { AccountTransactionForm } from '../components/forms/AccountTransactionForm';
 import { TH, TD } from '../components/forms/Field';
+import { useAccountTransactions } from '../hooks/useAccountTransactions';
 import { C, FONT, TYPE_COLORS } from '../utils/constants';
 
 const ACCT_COLORS = { Savings: C.accent, Checking: C.indigo, NRE: C.warn, NRO: C.warn, Cash: C.textSoft, Current: C.purple, Other: C.textSoft };
@@ -47,6 +49,23 @@ export default function Accounts() {
   const [sortBy,  setSortBy]  = useState('name');
   const [sortDir, setSortDir] = useState('asc');
   const [period,  setPeriod]  = useState('thisYear');
+
+  // FY summary state
+  const [fyCountry, setFyCountry] = useState('IN');
+  const [fyYear,    setFyYear]    = useState(() => {
+    const now = new Date();
+    return fyCountry === 'IN'
+      ? (now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1)
+      : now.getFullYear();
+  });
+
+  // Transactions
+  const { transactions: allTx, addTransaction, updateTransaction, deleteTransaction } = useAccountTransactions(walletId);
+  const [txModal,   setTxModal]   = useState(null); // { mode:'add'|'edit', item?, accountId, accountCurrency }
+  const [txConfirm, setTxConfirm] = useState(false);
+  const [drawerShowAll, setDrawerShowAll] = useState(false);
+
+  const openDrawer = (acct) => { setDrawer(acct); setDrawerShowAll(false); };
 
   const currentYear = new Date().getFullYear();
   const allLogs = useLiveQuery(() => db.updateLog.where('wallet_id').equals(walletId).toArray(), [walletId]);
@@ -91,6 +110,36 @@ export default function Accounts() {
   const totalUSD       = accounts.filter(a => a.currency === 'USD').reduce((s, a) => s + a.balance, 0);
   const unallocatedTotal = accounts.reduce((s, a) => s + toINR(calcAccountAllocation(a, accountGoalLinks).unallocated, a.currency, rate), 0);
 
+  // FY date range
+  const fyRange = useMemo(() => {
+    if (fyCountry === 'IN') {
+      return { start: `${fyYear}-04-01`, end: `${fyYear + 1}-03-31` };
+    }
+    return { start: `${fyYear}-01-01`, end: `${fyYear}-12-31` };
+  }, [fyCountry, fyYear]);
+
+  const fyYearOptions = useMemo(() => {
+    const opts = [];
+    const currentYear = new Date().getFullYear();
+    for (let y = currentYear; y >= currentYear - 5; y--) {
+      opts.push(y);
+    }
+    return opts;
+  }, []);
+
+  const fySummary = useMemo(() => {
+    const inRange = allTx.filter(t => t.date >= fyRange.start && t.date <= fyRange.end);
+    const sum = (type, dir) => inRange.filter(t => t.type === type && t.direction === dir)
+      .reduce((s, t) => s + toINR(t.amount, t.currency, rate), 0);
+    return {
+      interestCredit: sum('Interest Credit', 'credit'),
+      tdsDeducted:    sum('TDS Deducted',    'debit'),
+      loanRepayments: inRange.filter(t => t.type === 'Loan Repayment Received')
+        .reduce((s, t) => s + toINR(t.amount, t.currency, rate), 0),
+      total: inRange.length,
+    };
+  }, [allTx, fyRange, rate]);
+
   const initialAllocationsFor = (accountId) =>
     accountGoalLinks.filter(l => l.account_id === accountId).map(l => ({ goalId: l.goal_id, allocType: l.alloc_type, value: l.value }));
 
@@ -104,6 +153,18 @@ export default function Accounts() {
     await deleteAccount(modal.item.id);
     toast.push('Account removed', 'warn');
     setModal(null); setConfirm(false);
+  };
+
+  const handleTxSave = async (f) => {
+    if (txModal.mode === 'add') { await addTransaction({ ...f, account_id: txModal.accountId }); toast.push('Transaction recorded'); }
+    else { await updateTransaction(txModal.item.id, f); toast.push('Transaction updated'); }
+    setTxModal(null);
+  };
+
+  const handleTxDelete = async () => {
+    await deleteTransaction(txModal.item.id);
+    toast.push('Transaction removed', 'warn');
+    setTxModal(null); setTxConfirm(false);
   };
 
   return (
@@ -243,7 +304,7 @@ export default function Accounts() {
               const balINR  = toINR(a.balance, a.currency, rate);
               const earnINR = balINR * (a.interest_rate || 0) / 100;
               return (
-                <tr key={a.id} style={{ cursor: 'pointer' }} onClick={() => setDrawer(a)}>
+                <tr key={a.id} style={{ cursor: 'pointer' }} onClick={() => openDrawer(a)}>
                   <TD style={{ fontWeight: 500 }}>
                     {a.name}
                     {a.account_number && <span style={{ fontFamily: FONT, fontSize: 12, color: C.textSoft, marginLeft: 6 }}>••{a.account_number}</span>}
@@ -263,6 +324,46 @@ export default function Accounts() {
         </table>
       </Card>
 
+      {/* FY Transaction Summary */}
+      <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 12, padding: '16px 22px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+          <div style={{ fontFamily: FONT, fontWeight: 600, fontSize: 13, color: C.text }}>Notable Transactions</div>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <div style={{ display: 'flex', borderRadius: 7, border: `1px solid ${C.border}`, overflow: 'hidden' }}>
+              {[['IN', 'India FY'], ['US', 'US FY']].map(([val, label]) => (
+                <button key={val} onClick={() => { setFyCountry(val); setFyYear(val === 'IN' ? (new Date().getMonth() >= 3 ? new Date().getFullYear() : new Date().getFullYear() - 1) : new Date().getFullYear()); }}
+                  style={{ fontFamily: FONT, fontSize: 12, padding: '4px 12px', border: 'none', cursor: 'pointer', background: fyCountry === val ? C.primary : 'transparent', color: fyCountry === val ? '#fff' : C.textMid }}>
+                  {label}
+                </button>
+              ))}
+            </div>
+            <select value={fyYear} onChange={e => setFyYear(Number(e.target.value))}
+              style={{ fontFamily: FONT, fontSize: 12, padding: '4px 10px', borderRadius: 7, border: `1px solid ${C.border}`, background: C.surface, color: C.text, cursor: 'pointer' }}>
+              {fyYearOptions.map(y => (
+                <option key={y} value={y}>{fyCountry === 'IN' ? `${y}–${String(y + 1).slice(2)}` : String(y)}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10, marginBottom: 14 }}>
+          {[
+            { label: 'Interest Credited', value: fySummary.interestCredit, color: C.accent,  icon: <TrendingUp  size={14} /> },
+            { label: 'TDS Deducted',      value: fySummary.tdsDeducted,    color: C.warn,    icon: <TrendingDown size={14} /> },
+            { label: 'Loan Repayments',   value: fySummary.loanRepayments, color: C.indigo,  icon: <TrendingUp  size={14} /> },
+          ].map(item => (
+            <div key={item.label} style={{ background: C.surfaceAlt, borderRadius: 8, padding: '10px 14px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontFamily: FONT, fontSize: 11, color: C.textSoft, marginBottom: 4 }}>
+                <span style={{ color: item.color }}>{item.icon}</span>
+                {item.label}
+              </div>
+              <div style={{ fontFamily: FONT, fontSize: 16, fontWeight: 700, color: item.color }}>{fmts(item.value) || '—'}</div>
+            </div>
+          ))}
+        </div>
+        <div style={{ fontFamily: FONT, fontSize: 12, color: C.textSoft }}>
+          {fySummary.total} transaction{fySummary.total !== 1 ? 's' : ''} recorded in {fyCountry === 'IN' ? `FY ${fyYear}–${String(fyYear + 1).slice(2)}` : `FY ${fyYear}`}
+        </div>
+      </div>
 
       {modal && (
         <Modal title={modal.mode === 'add' ? 'Add Account' : 'Edit Account'} onClose={() => setModal(null)}>
@@ -302,6 +403,49 @@ export default function Accounts() {
                 })}
               </div>
             )}
+            {/* Transactions section */}
+            {(() => {
+              const acctTx = allTx
+                .filter(t => t.account_id === drawer.id)
+                .sort((a, b) => b.date.localeCompare(a.date));
+              const visible = drawerShowAll ? acctTx : acctTx.slice(0, 5);
+              return (
+                <div style={{ marginTop: 20 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                    <div style={{ fontFamily: FONT, fontSize: 12, color: C.textSoft, textTransform: 'uppercase', letterSpacing: 0.4 }}>
+                      Transactions ({acctTx.length})
+                    </div>
+                    <button onClick={() => setTxModal({ mode: 'add', accountId: drawer.id, accountCurrency: drawer.currency })}
+                      style={{ display: 'flex', alignItems: 'center', gap: 4, fontFamily: FONT, fontSize: 12, color: C.primary, background: 'none', border: `1px solid ${C.primary}`, borderRadius: 6, padding: '3px 10px', cursor: 'pointer' }}>
+                      <Plus size={12} /> Add
+                    </button>
+                  </div>
+                  {visible.length === 0 ? (
+                    <div style={{ fontFamily: FONT, fontSize: 13, color: C.textSoft, textAlign: 'center', padding: '12px 0' }}>No transactions recorded yet</div>
+                  ) : (
+                    visible.map(t => (
+                      <div key={t.id} onClick={() => setTxModal({ mode: 'edit', item: t, accountId: drawer.id, accountCurrency: drawer.currency })}
+                        style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderBottom: `1px solid ${C.borderLight}`, cursor: 'pointer' }}>
+                        <div>
+                          <div style={{ fontFamily: FONT, fontSize: 13, color: C.text, fontWeight: 500 }}>{t.type}</div>
+                          <div style={{ fontFamily: FONT, fontSize: 11, color: C.textSoft, marginTop: 1 }}>{t.date}{t.notes ? ` · ${t.notes}` : ''}</div>
+                        </div>
+                        <div style={{ fontFamily: FONT, fontSize: 14, fontWeight: 600, color: t.direction === 'credit' ? C.accent : C.danger, flexShrink: 0, marginLeft: 12 }}>
+                          {t.direction === 'credit' ? '+' : '−'}{fmt(t.amount, t.currency)}
+                        </div>
+                      </div>
+                    ))
+                  )}
+                  {acctTx.length > 5 && (
+                    <button onClick={() => setDrawerShowAll(v => !v)}
+                      style={{ fontFamily: FONT, fontSize: 12, color: C.primary, background: 'none', border: 'none', cursor: 'pointer', marginTop: 8 }}>
+                      {drawerShowAll ? 'Show less' : `Show all ${acctTx.length}`}
+                    </button>
+                  )}
+                </div>
+              );
+            })()}
+
             <div style={{ marginTop: 16 }}>
               <Button label="Edit" onClick={() => { setDrawer(null); setModal({ mode: 'edit', item: drawer, initialAllocations: initialAllocationsFor(drawer.id) }); }} small />
             </div>
@@ -310,6 +454,20 @@ export default function Accounts() {
       })()}
       {confirm && modal?.item && (
         <Confirm message={`Remove "${modal.item.name}"?`} onConfirm={handleDelete} onCancel={() => setConfirm(false)} />
+      )}
+      {txModal && (
+        <Modal title={txModal.mode === 'add' ? 'Add Transaction' : 'Edit Transaction'} onClose={() => setTxModal(null)}>
+          <AccountTransactionForm
+            initial={txModal.item}
+            accountCurrency={txModal.accountCurrency}
+            onSave={handleTxSave}
+            onDelete={() => setTxConfirm(true)}
+            onClose={() => setTxModal(null)}
+          />
+        </Modal>
+      )}
+      {txConfirm && txModal?.item && (
+        <Confirm message="Remove this transaction?" onConfirm={handleTxDelete} onCancel={() => setTxConfirm(false)} />
       )}
     </div>
   );
