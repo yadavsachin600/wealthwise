@@ -1,6 +1,6 @@
 import { useState, useRef } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
-import { Menu, Pencil, Download, Upload } from 'lucide-react';
+import { Menu, Pencil, Download, Upload, RefreshCw } from 'lucide-react';
 import { Sidebar } from './Sidebar';
 import { CurrencyToggle } from '../ui/CurrencyToggle';
 import { Toast } from '../ui/Toast';
@@ -82,6 +82,20 @@ export function AppShell() {
               <span className={styles.monthLabel}>
                 {new Date().toLocaleString('en-IN', { month: 'short', year: 'numeric' })}
               </span>
+
+              {location.pathname === '/' && (
+                <>
+                  <div className={styles.divider} />
+                  <button
+                    onClick={() => window.dispatchEvent(new CustomEvent('ww:quickUpdate'))}
+                    style={{ display: 'flex', alignItems: 'center', gap: 6, background: '#171717', color: '#fff', border: 'none', borderRadius: 7, padding: '6px 13px', fontFamily: 'Geist, sans-serif', fontSize: 13, fontWeight: 500, cursor: 'pointer', letterSpacing: 0.1 }}
+                    title="Quick Update"
+                  >
+                    <RefreshCw size={14} />
+                    Quick Update
+                  </button>
+                </>
+              )}
             </div>
           </header>
 

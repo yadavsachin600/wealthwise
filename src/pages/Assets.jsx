@@ -35,7 +35,7 @@ export default function Assets() {
   const fmt  = (v, c) => fmtFull(toINR(v, c, rate), cur, rate);
   const fmts = (inr)  => fmtShort(inr, cur, rate);
 
-  const totalAssets = assets.reduce((s, a) => s + toINR(a.current_value, a.currency, rate), 0);
+  const totalAssets = assets.filter(a => a.include_in_net_worth !== false).reduce((s, a) => s + toINR(a.current_value, a.currency, rate), 0);
   const totalAccts  = accounts.reduce((s, a) => s + toINR(a.balance, a.currency, rate), 0);
   const totalLiab   = liabilities.reduce((s, l) => s + toINR(l.outstanding, l.currency, rate), 0);
   const { netWorth } = calcNetWorth(assets, accounts, investments, liabilities, rate);
@@ -73,7 +73,13 @@ export default function Assets() {
               <tr key={a.id} style={{ cursor: 'pointer' }} onClick={() => setDrawer(a)}>
                 <TD style={{ fontWeight: 500 }}>
                   {a.name}
-                  {a.include_in_net_worth === false && <span style={{ marginLeft: 6 }}><Tag label="Excluded from Net Worth" color={C.textSoft} /></span>}
+                  {a.include_in_net_worth === false && (
+                    <span title="Excluded from Net Worth" style={{ marginLeft: 6, display: 'inline-flex', alignItems: 'center', verticalAlign: 'middle', cursor: 'default', color: C.textSoft }}>
+                      <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M12 18v-2"/><path d="M12 6.344V6"/><path d="M15.414 15.414A2 2 0 0 1 14 16H8"/><path d="M16 8h-2.344"/><path d="M19.071 19.071A1 1 0 0 1 4.93 4.93"/><path d="m2 2 20 20"/><path d="M8.357 2.687a10 10 0 0 1 12.956 12.956"/><path d="M8.586 8.586A2 2 0 0 0 10 12h2"/>
+                      </svg>
+                    </span>
+                  )}
                 </TD>
                 <TD><Tag label={a.asset_type} color={TYPE_COLORS[a.asset_type] || C.textSoft} /></TD>
                 <TD style={{ color: C.textMid }}>{a.country === 'IN' ? '🇮🇳 India' : '🇺🇸 US'}</TD>

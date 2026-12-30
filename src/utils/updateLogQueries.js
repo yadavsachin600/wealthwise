@@ -69,6 +69,45 @@ export function buildNetWorthHistory(logs, assets, accounts, investments, liabil
   }));
 }
 
+export function buildDebtHistory(logs, liabilities, rate, period, currentYear) {
+  const now = new Date();
+  const dates = [];
+
+  if (period === 'thisYear') {
+    for (let m = 0; m <= now.getMonth(); m++) {
+      dates.push({
+        label: new Date(currentYear, m, 1).toLocaleString('en-IN', { month: 'short' }),
+        date: monthEnd(currentYear, m),
+      });
+    }
+  } else if (period === 'lastYear') {
+    for (let m = 0; m < 12; m++) {
+      dates.push({
+        label: new Date(currentYear - 1, m, 1).toLocaleString('en-IN', { month: 'short' }),
+        date: monthEnd(currentYear - 1, m),
+      });
+    }
+  } else {
+    if (!logs.length) return [];
+    const earliest = logs.reduce((min, l) => (l.created_at < min ? l.created_at : min), logs[0].created_at);
+    let y = new Date(earliest).getFullYear(), m = new Date(earliest).getMonth();
+    while (y < now.getFullYear() || (y === now.getFullYear() && m <= now.getMonth())) {
+      dates.push({
+        label: `${new Date(y, m, 1).toLocaleString('en-IN', { month: 'short' })} ${y}`,
+        date: monthEnd(y, m),
+      });
+      if (++m > 11) { m = 0; y++; }
+    }
+  }
+
+  return dates.map(({ label, date }) => ({
+    month: label,
+    totalDebt: Math.round(
+      liabilities.reduce((s, x) => s + toINR(valueAtDate(logs, x.id, 'outstanding', x.outstanding, date), x.currency, rate), 0)
+    ),
+  }));
+}
+
 export function buildSparkline(logs, assets, accounts, investments, liabilities, rate) {
   const now = new Date();
   const dates = [];
