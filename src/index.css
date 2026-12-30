@@ -42,6 +42,12 @@ input[type=number] {
   background: #9CA3AF;
 }
 
+.recharts-wrapper,
+.recharts-wrapper svg,
+.recharts-wrapper * {
+  outline: none !important;
+}
+
 @media (max-width: 768px) {
   button, input, select, textarea {
     min-height: 44px;

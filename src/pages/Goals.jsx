@@ -1,5 +1,21 @@
 import { useState, useEffect } from 'react';
-import { CheckCircle2, ArrowRight, GripVertical } from 'lucide-react';
+import { CheckCircle2, ArrowRight, GripVertical, Palmtree, Shield, GraduationCap, Home, Plane, Target, Landmark, Heart, Car, Briefcase } from 'lucide-react';
+
+const GOAL_TYPE_ICONS = {
+  Retirement:    Palmtree,
+  EmergencyFund: Shield,
+  Education:     GraduationCap,
+  HomePurchase:  Home,
+  Travel:        Plane,
+  Health:        Heart,
+  Vehicle:       Car,
+  Business:      Briefcase,
+  Debt:          Landmark,
+};
+function GoalIcon({ goal_type, size = 20, color }) {
+  const Icon = GOAL_TYPE_ICONS[goal_type] || Target;
+  return <Icon size={size} color={color} />;
+}
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { useToastCtx } from '../components/layout/AppShell';
@@ -157,7 +173,7 @@ export default function Goals() {
                     <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
                       {draggableEnabled && <GripVertical size={16} color={C.textSoft} style={{ marginTop: 3, cursor: 'grab', flexShrink: 0 }} />}
                       <div>
-                        <div style={{ fontSize: 24, lineHeight: 1, marginBottom: 5 }}>{g.icon}</div>
+                        <div style={{ marginBottom: 5 }}><GoalIcon goal_type={g.goal_type} size={22} color={g.color} /></div>
                         <div style={{ fontFamily: FONT, fontSize: 15, fontWeight: 600, color: C.text }}>{g.name}</div>
                         <div style={{ fontFamily: FONT, fontSize: 12, color: C.textSoft, marginTop: 1 }}>Target: {g.target_year}</div>
                       </div>
@@ -236,7 +252,7 @@ export default function Goals() {
       )}
 
       {drawer && (
-        <Drawer title={`${drawer.icon} ${drawer.name}`} onClose={() => setDrawerId(null)}>
+        <Drawer title={drawer.name} onClose={() => setDrawerId(null)}>
           <DetailRow label="Type"       value={drawer.goal_type} />
           <DetailRow label="Start Date" value={drawer.start_date || 'Not set'} />
           <DetailRow label="On Track"   value={drawer.onTrack ? <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><CheckCircle2 size={13} /> Yes</span> : 'Behind'} color={drawer.onTrack ? C.accent : C.warn} />

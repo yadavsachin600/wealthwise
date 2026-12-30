@@ -90,7 +90,6 @@ export default function Assets() {
             ))}
           </tbody>
         </table>
-        <button onClick={() => setModal({ mode: 'add' })} style={{ fontFamily: FONT, marginTop: 12, width: '100%', padding: 9, border: `1.5px dashed ${C.border}`, borderRadius: 8, background: 'transparent', color: C.textSoft, fontSize: 14, cursor: 'pointer' }}>+ Add Asset</button>
       </Card>
 
       {modal && (

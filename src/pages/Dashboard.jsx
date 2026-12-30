@@ -10,7 +10,24 @@ import {
   ArrowUp, ArrowDown, ArrowRight, CheckCircle2,
   Home as HomeIcon, Car, GraduationCap, FileText, Shield, HeartPulse, Landmark,
   Building2, Wallet, TrendingUp,
+  Palmtree, Plane, Target, Heart, Briefcase,
 } from 'lucide-react';
+
+const GOAL_TYPE_ICONS = {
+  Retirement:    Palmtree,
+  EmergencyFund: Shield,
+  Education:     GraduationCap,
+  HomePurchase:  HomeIcon,
+  Travel:        Plane,
+  Health:        Heart,
+  Vehicle:       Car,
+  Business:      Briefcase,
+  Debt:          Landmark,
+};
+function GoalIcon({ goal_type, size = 14 }) {
+  const Icon = GOAL_TYPE_ICONS[goal_type] || Target;
+  return <Icon size={size} />;
+}
 import { useApp } from '../context/AppContext';
 import { useToastCtx } from '../components/layout/AppShell';
 import { useAssets } from '../hooks/useAssets';
@@ -565,8 +582,8 @@ export default function Dashboard() {
                 {/* Content */}
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 7 }}>
-                    <span style={{ fontFamily: FONT, fontSize: 13, fontWeight: 500, color: C.text }}>
-                      {g.icon} {g.name}
+                    <span style={{ fontFamily: FONT, fontSize: 13, fontWeight: 500, color: C.text, display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <GoalIcon goal_type={g.goal_type} size={14} />{g.name}
                     </span>
                     <span style={{ fontFamily: FONT, fontSize: 12, color: C.textSoft, whiteSpace: 'nowrap', marginLeft: 16 }}>
                       {fmts(g.currentINR)} / {fmts(g.target_amount_inr)}

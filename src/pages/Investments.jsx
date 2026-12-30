@@ -490,14 +490,6 @@ export default function Investments() {
         sorted.map(inv => renderRow(inv))
       )}
 
-      {sorted.length > 0 && (
-        <button
-          onClick={() => setModal({ mode: 'add', initialAllocations: [] })}
-          style={{ fontFamily: FONT, padding: 9, border: `1.5px dashed ${C.border}`, borderRadius: 8, background: 'transparent', color: C.textSoft, fontSize: 14, cursor: 'pointer' }}
-        >
-          + Add Investment
-        </button>
-      )}
 
       {modal && (
         <Modal title={modal.mode === 'add' ? 'Add Investment' : 'Edit Investment'} onClose={() => setModal(null)} width={560}>
