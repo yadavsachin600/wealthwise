@@ -666,7 +666,7 @@ export default function Dashboard() {
                     <span style={{ fontFamily: FONT, fontSize: 13, color: C.text, fontWeight: 500 }}>{g.icon} {g.name}</span>
                     <span style={{ fontFamily: FONT, fontSize: 12, color: C.textSoft, marginLeft: 8, whiteSpace: 'nowrap' }}>{g.target_year}</span>
                   </div>
-                  <ProgressBar pct={pct} color={g.color} />
+                  <ProgressBar pct={pct} color={C.primary} />
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 4, fontFamily: FONT, fontSize: 12, color: C.textSoft }}>
                     <span>{fmts(g.currentINR)} / {fmts(g.target_amount_inr)}</span>
                     <span style={{ color: pct >= 100 ? C.accent : C.textMid, fontWeight: pct >= 100 ? 600 : 400 }}>{pct.toFixed(0)}%</span>

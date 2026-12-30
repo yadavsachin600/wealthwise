@@ -24,14 +24,13 @@ export const projectInvestment = (inv, allocationPct, targetYear, currentYear, r
 };
 
 export const calcNetWorth = (assets, accounts, investments, liabilities, rate) => {
-  const totalAssets = assets.reduce((s, a) => s + toINR(a.current_value, a.currency, rate), 0);
-  const netWorthAssets = assets
+  const totalAssets = assets
     .filter(a => a.include_in_net_worth !== false)
     .reduce((s, a) => s + toINR(a.current_value, a.currency, rate), 0);
   const totalAccts  = accounts.reduce((s, a) => s + toINR(a.balance, a.currency, rate), 0);
   const totalInv    = investments.reduce((s, i) => s + toINR(i.current_value, i.currency, rate), 0);
   const totalLiab   = liabilities.reduce((s, l) => s + toINR(l.outstanding, l.currency, rate), 0);
-  return { totalAssets, totalAccts, totalInv, totalLiab, netWorth: netWorthAssets + totalAccts + totalInv - totalLiab };
+  return { totalAssets, totalAccts, totalInv, totalLiab, netWorth: totalAssets + totalAccts + totalInv - totalLiab };
 };
 
 /** Per-account breakdown of how much is allocated to goals vs. left unallocated (in the account's own currency). */
