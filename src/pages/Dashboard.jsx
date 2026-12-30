@@ -9,6 +9,7 @@ import {
 import {
   ArrowUp, ArrowDown, ArrowRight, CheckCircle2,
   Home as HomeIcon, Car, GraduationCap, FileText, Shield, HeartPulse, Landmark,
+  Building2, Wallet, TrendingUp,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useToastCtx } from '../components/layout/AppShell';
@@ -436,15 +437,19 @@ export default function Dashboard() {
           )}
 
           {/* Bottom mini stat tiles */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', borderTop: `1px solid ${C.border}` }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', borderTop: `1px solid ${C.border}` }}>
             {[
-              { label: 'Physical Assets', value: fmts(totalAssets) },
-              { label: 'Accounts & Cash', value: fmts(totalAccts) },
-              { label: 'Investments',     value: fmts(totalInv)   },
+              { label: 'Physical Assets', value: fmts(totalAssets), color: C.text,   Icon: Building2   },
+              { label: 'Accounts & Cash', value: fmts(totalAccts),  color: C.text,   Icon: Wallet      },
+              { label: 'Investments',     value: fmts(totalInv),    color: C.text,   Icon: TrendingUp  },
+              { label: 'Total Debt',      value: fmts(totalLiab),   color: '#c0726f', Icon: Landmark    },
             ].map((tile, i) => (
-              <div key={tile.label} style={{ padding: '14px 20px', borderRight: i < 2 ? `1px solid ${C.border}` : 'none' }}>
-                <div style={{ fontFamily: FONT, fontSize: 11, color: C.textSoft, textTransform: 'uppercase', letterSpacing: 0.5, fontWeight: 500, marginBottom: 4 }}>{tile.label}</div>
-                <div style={{ fontFamily: FONT, fontSize: 16, fontWeight: 700, color: C.text }}>{tile.value}</div>
+              <div key={tile.label} style={{ padding: '14px 20px', borderRight: i < 3 ? `1px solid ${C.border}` : 'none' }}>
+                <div style={{ fontFamily: FONT, fontSize: 11, color: C.textSoft, textTransform: 'uppercase', letterSpacing: 0.5, fontWeight: 500, marginBottom: 4, display: 'flex', alignItems: 'center', gap: 5 }}>
+                  <tile.Icon size={12} color={C.textSoft} />
+                  {tile.label}
+                </div>
+                <div style={{ fontFamily: FONT, fontSize: 16, fontWeight: 700, color: tile.color }}>{tile.value}</div>
               </div>
             ))}
           </div>
