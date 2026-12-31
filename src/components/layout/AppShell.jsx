@@ -1,6 +1,7 @@
 import { useState, useRef } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { Menu, Pencil, Download, Upload, RefreshCw } from 'lucide-react';
+import { useLiveQuery } from 'dexie-react-hooks';
 import { Sidebar } from './Sidebar';
 import { CurrencyToggle } from '../ui/CurrencyToggle';
 import { Toast } from '../ui/Toast';
@@ -9,7 +10,17 @@ import { useApp } from '../../context/AppContext';
 import { useToast } from '../../hooks/useToast';
 import { NAV } from '../../utils/constants';
 import { exportDB, importDB } from '../../utils/dataPortability';
+import { db } from '../../db/db';
 import styles from './AppShell.module.css';
+
+function relativeDate(isoString) {
+  if (!isoString) return null;
+  const diff = Math.floor((Date.now() - new Date(isoString)) / 86400000);
+  if (diff === 0) return 'Updated today';
+  if (diff === 1) return 'Updated yesterday';
+  if (diff < 7)  return `Updated ${diff} days ago`;
+  return `Updated ${new Date(isoString).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}`;
+}
 
 import { createContext, useContext } from 'react';
 export const ToastCtx = createContext(null);
@@ -18,10 +29,17 @@ export const useToastCtx = () => useContext(ToastCtx);
 export function AppShell() {
   const [collapsed,     setCollapsed]    = useState(false);
   const [showRateModal, setShowRateModal] = useState(false);
-  const { displayCurrency, setDisplayCurrency, exchangeRate } = useApp();
+  const { displayCurrency, setDisplayCurrency, exchangeRate, walletId } = useApp();
   const toast    = useToast();
   const location = useLocation();
   const importRef = useRef();
+
+  const lastLog = useLiveQuery(
+    () => db.updateLog.where('wallet_id').equals(walletId ?? '').toArray()
+      .then(rows => rows.length ? rows.reduce((a, b) => (a.created_at > b.created_at ? a : b)) : undefined),
+    [walletId]
+  );
+  const lastUpdatedLabel = relativeDate(lastLog?.created_at);
 
   const activeLabel = NAV.find(n =>
     n.path === '/' ? location.pathname === '/' : location.pathname.startsWith(n.path)
@@ -79,6 +97,14 @@ export function AppShell() {
               <CurrencyToggle cur={displayCurrency} setCur={setDisplayCurrency} />
 
               <div className={styles.divider} />
+              {lastUpdatedLabel && (
+                <>
+                  <span style={{ fontFamily: 'Geist, sans-serif', fontSize: 12, color: 'var(--text-soft)' }}>
+                    {lastUpdatedLabel}
+                  </span>
+                  <div className={styles.divider} />
+                </>
+              )}
               <span className={styles.monthLabel}>
                 {new Date().toLocaleString('en-IN', { month: 'short', year: 'numeric' })}
               </span>
