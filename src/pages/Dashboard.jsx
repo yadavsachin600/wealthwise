@@ -505,7 +505,7 @@ export default function Dashboard() {
                     ))}
                   </Pie>
                 </PieChart>
-                <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%,-50%)', textAlign: 'center', pointerEvents: 'none' }}>
+                <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-40%,-30%)', textAlign: 'center', pointerEvents: 'none' }}>
                   <div style={{ fontFamily: FONT, fontSize: 15, fontWeight: 700, color: C.text, lineHeight: 1.2, whiteSpace: 'nowrap' }}>
                     {fmts(totalInv)}
                   </div>
