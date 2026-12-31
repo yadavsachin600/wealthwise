@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { ArrowUp, ArrowDown, ArrowUpDown, Plus, TrendingUp, TrendingDown } from 'lucide-react';
+import { ArrowUp, ArrowDown, ArrowUpDown, Plus } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid,
@@ -61,9 +61,12 @@ export default function Accounts() {
 
   // Transactions
   const { transactions: allTx, addTransaction, updateTransaction, deleteTransaction } = useAccountTransactions(walletId);
-  const [txModal,   setTxModal]   = useState(null); // { mode:'add'|'edit', item?, accountId, accountCurrency }
-  const [txConfirm, setTxConfirm] = useState(false);
-  const [drawerShowAll, setDrawerShowAll] = useState(false);
+  const [txModal,         setTxModal]        = useState(null); // { mode:'add'|'edit', item?, accountId, accountCurrency }
+  const [txConfirm,       setTxConfirm]      = useState(false);
+  const [drawerShowAll,   setDrawerShowAll]  = useState(false);
+  const [txSearch,        setTxSearch]       = useState('');
+  const [txTypeFilter,    setTxTypeFilter]   = useState('');
+  const [txCountryFilter, setTxCountryFilter] = useState('');
 
   const openDrawer = (acct) => { setDrawer(acct); setDrawerShowAll(false); };
 
@@ -127,18 +130,28 @@ export default function Accounts() {
     return opts;
   }, []);
 
-  const fySummary = useMemo(() => {
-    const inRange = allTx.filter(t => t.date >= fyRange.start && t.date <= fyRange.end);
-    const sum = (type, dir) => inRange.filter(t => t.type === type && t.direction === dir)
-      .reduce((s, t) => s + toINR(t.amount, t.currency, rate), 0);
-    return {
-      interestCredit: sum('Interest Credit', 'credit'),
-      tdsDeducted:    sum('TDS Deducted',    'debit'),
-      loanRepayments: inRange.filter(t => t.type === 'Loan Repayment Received')
-        .reduce((s, t) => s + toINR(t.amount, t.currency, rate), 0),
-      total: inRange.length,
-    };
-  }, [allTx, fyRange, rate]);
+  const txTypes = useMemo(() => [...new Set(allTx.map(t => t.type))].sort(), [allTx]);
+
+  const txEnriched = useMemo(() =>
+    allTx.map(t => {
+      const acct = accounts.find(a => a.id === t.account_id);
+      return { ...t, accountName: acct?.name ?? '—', accountNumber: acct?.account_number ?? '', country: acct?.country ?? '' };
+    }), [allTx, accounts]);
+
+  const txFiltered = useMemo(() => {
+    const q = txSearch.toLowerCase();
+    return txEnriched.filter(t => {
+      if (t.date < fyRange.start || t.date > fyRange.end) return false;
+      if (txTypeFilter && t.type !== txTypeFilter) return false;
+      if (txCountryFilter && t.country !== txCountryFilter) return false;
+      if (q && !t.accountName.toLowerCase().includes(q) && !(t.accountNumber || '').includes(q) && !(t.notes || '').toLowerCase().includes(q) && !(t.reference_no || '').toLowerCase().includes(q)) return false;
+      return true;
+    }).sort((a, b) => b.date.localeCompare(a.date));
+  }, [txEnriched, fyRange, txSearch, txTypeFilter, txCountryFilter]);
+
+  const txNetTotal = useMemo(() =>
+    txFiltered.reduce((s, t) => s + (t.direction === 'credit' ? 1 : -1) * toINR(t.amount, t.currency, rate), 0),
+    [txFiltered, rate]);
 
   const initialAllocationsFor = (accountId) =>
     accountGoalLinks.filter(l => l.account_id === accountId).map(l => ({ goalId: l.goal_id, allocType: l.alloc_type, value: l.value }));
@@ -324,14 +337,16 @@ export default function Accounts() {
         </table>
       </Card>
 
-      {/* FY Transaction Summary */}
+      {/* Notable Transactions */}
       <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 12, padding: '16px 22px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+        {/* Header: title + FY controls */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
           <div style={{ fontFamily: FONT, fontWeight: 600, fontSize: 13, color: C.text }}>Notable Transactions</div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             <div style={{ display: 'flex', borderRadius: 7, border: `1px solid ${C.border}`, overflow: 'hidden' }}>
               {[['IN', 'India FY'], ['US', 'US FY']].map(([val, label]) => (
-                <button key={val} onClick={() => { setFyCountry(val); setFyYear(val === 'IN' ? (new Date().getMonth() >= 3 ? new Date().getFullYear() : new Date().getFullYear() - 1) : new Date().getFullYear()); }}
+                <button key={val}
+                  onClick={() => { setFyCountry(val); setFyYear(val === 'IN' ? (new Date().getMonth() >= 3 ? new Date().getFullYear() : new Date().getFullYear() - 1) : new Date().getFullYear()); }}
                   style={{ fontFamily: FONT, fontSize: 12, padding: '4px 12px', border: 'none', cursor: 'pointer', background: fyCountry === val ? C.primary : 'transparent', color: fyCountry === val ? '#fff' : C.textMid }}>
                   {label}
                 </button>
@@ -345,24 +360,70 @@ export default function Accounts() {
             </select>
           </div>
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10, marginBottom: 14 }}>
-          {[
-            { label: 'Interest Credited', value: fySummary.interestCredit, color: C.accent,  icon: <TrendingUp  size={14} /> },
-            { label: 'TDS Deducted',      value: fySummary.tdsDeducted,    color: C.warn,    icon: <TrendingDown size={14} /> },
-            { label: 'Loan Repayments',   value: fySummary.loanRepayments, color: C.indigo,  icon: <TrendingUp  size={14} /> },
-          ].map(item => (
-            <div key={item.label} style={{ background: C.surfaceAlt, borderRadius: 8, padding: '10px 14px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontFamily: FONT, fontSize: 11, color: C.textSoft, marginBottom: 4 }}>
-                <span style={{ color: item.color }}>{item.icon}</span>
-                {item.label}
-              </div>
-              <div style={{ fontFamily: FONT, fontSize: 16, fontWeight: 700, color: item.color }}>{fmts(item.value) || '—'}</div>
-            </div>
-          ))}
+        {/* Filter row */}
+        <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
+          <input type="text" placeholder="Search account, notes…" value={txSearch} onChange={e => setTxSearch(e.target.value)}
+            style={{ flex: 1, fontFamily: FONT, fontSize: 12, padding: '5px 10px', borderRadius: 7, border: `1px solid ${C.border}`, background: C.surfaceAlt, color: C.text, outline: 'none' }} />
+          <select value={txTypeFilter} onChange={e => setTxTypeFilter(e.target.value)}
+            style={{ fontFamily: FONT, fontSize: 12, padding: '5px 10px', borderRadius: 7, border: `1px solid ${C.border}`, background: C.surfaceAlt, color: txTypeFilter ? C.text : C.textSoft, cursor: 'pointer' }}>
+            <option value="">All Types</option>
+            {txTypes.map(t => <option key={t} value={t}>{t}</option>)}
+          </select>
+          <select value={txCountryFilter} onChange={e => setTxCountryFilter(e.target.value)}
+            style={{ fontFamily: FONT, fontSize: 12, padding: '5px 10px', borderRadius: 7, border: `1px solid ${C.border}`, background: C.surfaceAlt, color: txCountryFilter ? C.text : C.textSoft, cursor: 'pointer' }}>
+            <option value="">All Countries</option>
+            <option value="IN">🇮🇳 India</option>
+            <option value="US">🇺🇸 US</option>
+          </select>
+          {(txSearch || txTypeFilter || txCountryFilter) && (
+            <button onClick={() => { setTxSearch(''); setTxTypeFilter(''); setTxCountryFilter(''); }}
+              style={{ fontFamily: FONT, fontSize: 12, padding: '5px 10px', borderRadius: 7, border: `1px solid ${C.border}`, background: 'transparent', color: C.textMid, cursor: 'pointer' }}>
+              Clear
+            </button>
+          )}
         </div>
-        <div style={{ fontFamily: FONT, fontSize: 12, color: C.textSoft }}>
-          {fySummary.total} transaction{fySummary.total !== 1 ? 's' : ''} recorded in {fyCountry === 'IN' ? `FY ${fyYear}–${String(fyYear + 1).slice(2)}` : `FY ${fyYear}`}
-        </div>
+        {/* Table */}
+        {txFiltered.length === 0 ? (
+          <div style={{ fontFamily: FONT, fontSize: 13, color: C.textSoft, textAlign: 'center', padding: '24px 0' }}>
+            No transactions recorded{txSearch || txTypeFilter || txCountryFilter ? ' for these filters' : ' for this period'}
+          </div>
+        ) : (
+          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+            <thead>
+              <tr style={{ borderBottom: `1px solid ${C.border}` }}>
+                {['Account Name', 'Account Number', 'Country', 'Type', 'Date', 'Amount'].map(h => (
+                  <th key={h} style={{ fontFamily: FONT, fontSize: 11, fontWeight: 500, color: C.textSoft, textAlign: 'left', padding: '6px 10px', textTransform: 'uppercase', letterSpacing: 0.4, whiteSpace: 'nowrap' }}>{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {txFiltered.map(t => (
+                <tr key={t.id}
+                  onClick={() => { const acct = accounts.find(a => a.id === t.account_id); setTxModal({ mode: 'edit', item: t, accountId: t.account_id, accountCurrency: acct?.currency ?? 'INR' }); }}
+                  style={{ cursor: 'pointer', borderBottom: `1px solid ${C.borderLight}` }}>
+                  <TD style={{ fontWeight: 500 }}>{t.accountName}</TD>
+                  <TD style={{ color: C.textSoft }}>{t.accountNumber ? `••${t.accountNumber}` : '—'}</TD>
+                  <TD style={{ color: C.textMid }}>{t.country === 'IN' ? '🇮🇳 India' : t.country === 'US' ? '🇺🇸 US' : '—'}</TD>
+                  <TD>{t.type}</TD>
+                  <TD style={{ color: C.textMid }}>{t.date}</TD>
+                  <TD style={{ fontWeight: 600, color: t.direction === 'credit' ? C.accent : C.danger }}>
+                    {t.direction === 'credit' ? '+' : '−'}{fmt(t.amount, t.currency)}
+                  </TD>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr style={{ borderTop: `2px solid ${C.border}`, background: C.surfaceAlt }}>
+                <td colSpan={5} style={{ fontFamily: FONT, fontSize: 12, fontWeight: 600, color: C.textMid, padding: '8px 10px', textAlign: 'right' }}>
+                  Total ({txFiltered.length} transaction{txFiltered.length !== 1 ? 's' : ''})
+                </td>
+                <td style={{ fontFamily: FONT, fontSize: 14, fontWeight: 700, color: txNetTotal >= 0 ? C.accent : C.danger, padding: '8px 10px', whiteSpace: 'nowrap' }}>
+                  {txNetTotal >= 0 ? '+' : '−'}{fmts(Math.abs(txNetTotal))}
+                </td>
+              </tr>
+            </tfoot>
+          </table>
+        )}
       </div>
 
       {modal && (
