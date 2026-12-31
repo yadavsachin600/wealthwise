@@ -647,19 +647,26 @@ export default function Dashboard() {
           </div>
 
           <div style={{ marginBottom: 14, paddingBottom: 14, borderBottom: `1px solid ${C.borderLight}` }}>
-            <div style={{ fontFamily: FONT, fontSize: 12, color: C.textMid, fontWeight: 500, marginBottom: 4, display: 'flex', alignItems: 'center', gap: 5 }}><Shield size={13} /> Term Insurance</div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+              <span style={{ fontFamily: FONT, fontSize: 12, color: C.textMid, fontWeight: 500, display: 'flex', alignItems: 'center', gap: 5 }}><Shield size={13} /> Term Insurance</span>
+              {lifeCover > 0 && (
+                <span style={{ fontFamily: FONT, fontSize: 12, fontWeight: 600, color: C.accent, background: C.accent + '18', borderRadius: 99, padding: '2px 8px' }}>Covered</span>
+              )}
+            </div>
             {lifeCover > 0 ? (
-              <>
-                <div style={{ fontFamily: FONT, fontSize: 18, fontWeight: 700, color: C.text }}>{fmts(lifeCover)}</div>
-                <div style={{ fontFamily: FONT, fontSize: 12, color: C.accent, marginTop: 2, fontWeight: 500, display: 'flex', alignItems: 'center', gap: 3 }}><CheckCircle2 size={12} /> Covered</div>
-              </>
+              <div style={{ fontFamily: FONT, fontSize: 18, fontWeight: 700, color: C.text }}>{fmts(lifeCover)}</div>
             ) : (
               <div style={{ fontFamily: FONT, fontSize: 12, color: C.textSoft }}>No life policies added</div>
             )}
           </div>
 
           <div>
-            <div style={{ fontFamily: FONT, fontSize: 12, color: C.textMid, fontWeight: 500, marginBottom: 4, display: 'flex', alignItems: 'center', gap: 5 }}><HeartPulse size={13} /> Health Insurance</div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+              <span style={{ fontFamily: FONT, fontSize: 12, color: C.textMid, fontWeight: 500, display: 'flex', alignItems: 'center', gap: 5 }}><HeartPulse size={13} /> Health Insurance</span>
+              {healthCover > 0 && (
+                <span style={{ fontFamily: FONT, fontSize: 12, fontWeight: 600, color: C.accent, background: C.accent + '18', borderRadius: 99, padding: '2px 8px' }}>Covered</span>
+              )}
+            </div>
             {healthCover > 0 ? (
               <>
                 <div style={{ fontFamily: FONT, fontSize: 18, fontWeight: 700, color: C.text }}>{fmts(healthCover)}</div>
