@@ -7,7 +7,7 @@ import {
   Tooltip, ResponsiveContainer,
 } from 'recharts';
 import {
-  ArrowUp, ArrowDown, ArrowRight, CheckCircle2,
+  ArrowUp, ArrowDown, ArrowRight, CheckCircle2, RefreshCw,
   Home as HomeIcon, Car, GraduationCap, FileText, Shield, HeartPulse, Landmark,
   Building2, Wallet, TrendingUp,
   Palmtree, Plane, Target, Heart, Briefcase,
@@ -384,13 +384,22 @@ export default function Dashboard() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
 
       {/* Greeting */}
-      <div>
-        <h2 style={{ fontFamily: FONT, margin: 0, fontSize: 18, fontWeight: 600, color: C.text }}>
-          {greeting}, {currentUser?.display_name} 👋
-        </h2>
-        <p style={{ fontFamily: FONT, margin: '2px 0 0', fontSize: 14, color: C.textSoft }}>
-          {new Date().toLocaleString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
-        </p>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div>
+          <h2 style={{ fontFamily: FONT, margin: 0, fontSize: 18, fontWeight: 600, color: C.text }}>
+            {greeting}, {currentUser?.display_name} 👋
+          </h2>
+          <p style={{ fontFamily: FONT, margin: '2px 0 0', fontSize: 14, color: C.textSoft }}>
+            {new Date().toLocaleString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+          </p>
+        </div>
+        <button
+          onClick={() => window.dispatchEvent(new CustomEvent('ww:quickUpdate'))}
+          style={{ display: 'flex', alignItems: 'center', gap: 6, background: C.primary, color: '#fff', border: 'none', borderRadius: 7, padding: '7px 14px', fontFamily: FONT, fontSize: 13, fontWeight: 500, cursor: 'pointer', letterSpacing: 0.1, flexShrink: 0 }}
+        >
+          <RefreshCw size={14} />
+          Quick Update
+        </button>
       </div>
 
       {/* ── Row 1: Unified Net Worth + right column ── */}
