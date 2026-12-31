@@ -256,11 +256,13 @@ export default function Dashboard() {
       .sort((a, b) => b.value - a.value);
   }, [investments, rate]);
 
-  // Safety net
-  const emergencyGoal    = goals.find(g => g.goal_type === 'EmergencyFund') || null;
-  const emergencyFundINR = emergencyGoal ? emergencyGoal.currentINR : 0;
-  const emergencyFundPct = emergencyGoal && emergencyGoal.target_amount_inr > 0
-    ? Math.min((emergencyGoal.currentINR / emergencyGoal.target_amount_inr) * 100, 100) : 0;
+  // Safety net — aggregate all EmergencyFund goals (supports India + US split)
+  const emergencyGoals   = goals.filter(g => g.goal_type === 'EmergencyFund');
+  const emergencyGoal    = emergencyGoals.length > 0 ? emergencyGoals[0] : null; // for "no goal" fallback UI
+  const emergencyFundINR = emergencyGoals.reduce((s, g) => s + g.currentINR, 0);
+  const emergencyTargetINR = emergencyGoals.reduce((s, g) => s + (g.target_amount_inr || 0), 0);
+  const emergencyFundPct = emergencyTargetINR > 0
+    ? Math.min((emergencyFundINR / emergencyTargetINR) * 100, 100) : 0;
   const monthsCovered    = totalExp > 0 ? emergencyFundINR / totalExp : Infinity;
   const lifeCover        = insurance.filter(i => ['Life', 'Term'].includes(i.insurance_type))
     .reduce((s, i) => s + toINR(i.cover_amount, i.currency, rate), 0);
@@ -631,7 +633,7 @@ export default function Dashboard() {
                   {isFinite(monthsCovered) ? monthsCovered.toFixed(1) : '∞'} months
                 </div>
                 <div style={{ fontFamily: FONT, fontSize: 12, color: C.textSoft, marginTop: 2 }}>
-                  {fmts(emergencyFundINR)} of {fmts(emergencyGoal.target_amount_inr)} goal · {emergencyFundPct.toFixed(0)}% funded
+                  {fmts(emergencyFundINR)} of {fmts(emergencyTargetINR)} goal · {emergencyFundPct.toFixed(0)}% funded{emergencyGoals.length > 1 ? ` (${emergencyGoals.length} funds)` : ''}
                 </div>
               </>
             ) : (
