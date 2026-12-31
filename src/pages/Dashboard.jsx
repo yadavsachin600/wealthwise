@@ -7,7 +7,7 @@ import {
   Tooltip, ResponsiveContainer,
 } from 'recharts';
 import {
-  ArrowUp, ArrowDown, ArrowRight, CheckCircle2, RefreshCw,
+  ArrowUp, ArrowDown, ArrowRight, CheckCircle2, AlertTriangle, AlertCircle, RefreshCw,
   Home as HomeIcon, Car, GraduationCap, FileText, Shield, HeartPulse, Landmark,
   Building2, Wallet, TrendingUp,
   Palmtree, Plane, Target, Heart, Briefcase,
@@ -272,10 +272,10 @@ export default function Dashboard() {
     insurance.filter(i => i.insurance_type === 'Health').flatMap(i => i.insured_members || []),
   )];
   const safetyStatus = monthsCovered >= 6
-    ? { label: 'Healthy', color: C.accent }
+    ? { color: C.accent, Icon: CheckCircle2  }
     : monthsCovered >= 3
-    ? { label: 'Moderate', color: C.warn }
-    : { label: 'Low', color: C.danger };
+    ? { color: C.warn,   Icon: AlertTriangle }
+    : { color: C.danger, Icon: AlertCircle   };
 
   // Upcoming payments
   const upcomingPayments = useMemo(() => {
@@ -619,13 +619,10 @@ export default function Dashboard() {
           <div style={{ fontFamily: FONT, fontWeight: 600, fontSize: 14, color: C.text, marginBottom: 16 }}>Safety Net</div>
 
           <div style={{ marginBottom: 14, paddingBottom: 14, borderBottom: `1px solid ${C.borderLight}` }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-              <span style={{ fontFamily: FONT, fontSize: 12, color: C.textMid, fontWeight: 500, display: 'flex', alignItems: 'center', gap: 5 }}><Landmark size={13} /> Emergency Fund</span>
-              {emergencyGoal && (
-                <span style={{ fontFamily: FONT, fontSize: 12, fontWeight: 600, color: safetyStatus.color, background: safetyStatus.color + '18', borderRadius: 99, padding: '2px 8px' }}>
-                  {safetyStatus.label}
-                </span>
-              )}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginBottom: 6 }}>
+              <Landmark size={13} color={C.textMid} />
+              <span style={{ fontFamily: FONT, fontSize: 12, color: C.textMid, fontWeight: 500 }}>Emergency Fund</span>
+              {emergencyGoal && <safetyStatus.Icon size={13} color={safetyStatus.color} />}
             </div>
             {emergencyGoal ? (
               <>
@@ -647,11 +644,10 @@ export default function Dashboard() {
           </div>
 
           <div style={{ marginBottom: 14, paddingBottom: 14, borderBottom: `1px solid ${C.borderLight}` }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-              <span style={{ fontFamily: FONT, fontSize: 12, color: C.textMid, fontWeight: 500, display: 'flex', alignItems: 'center', gap: 5 }}><Shield size={13} /> Term Insurance</span>
-              {lifeCover > 0 && (
-                <span style={{ fontFamily: FONT, fontSize: 12, fontWeight: 600, color: C.accent, background: C.accent + '18', borderRadius: 99, padding: '2px 8px' }}>Covered</span>
-              )}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginBottom: 6 }}>
+              <Shield size={13} color={C.textMid} />
+              <span style={{ fontFamily: FONT, fontSize: 12, color: C.textMid, fontWeight: 500 }}>Term Insurance</span>
+              {lifeCover > 0 && <CheckCircle2 size={13} color={C.accent} />}
             </div>
             {lifeCover > 0 ? (
               <div style={{ fontFamily: FONT, fontSize: 18, fontWeight: 700, color: C.text }}>{fmts(lifeCover)}</div>
@@ -661,11 +657,10 @@ export default function Dashboard() {
           </div>
 
           <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-              <span style={{ fontFamily: FONT, fontSize: 12, color: C.textMid, fontWeight: 500, display: 'flex', alignItems: 'center', gap: 5 }}><HeartPulse size={13} /> Health Insurance</span>
-              {healthCover > 0 && (
-                <span style={{ fontFamily: FONT, fontSize: 12, fontWeight: 600, color: C.accent, background: C.accent + '18', borderRadius: 99, padding: '2px 8px' }}>Covered</span>
-              )}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginBottom: 6 }}>
+              <HeartPulse size={13} color={C.textMid} />
+              <span style={{ fontFamily: FONT, fontSize: 12, color: C.textMid, fontWeight: 500 }}>Health Insurance</span>
+              {healthCover > 0 && <CheckCircle2 size={13} color={C.accent} />}
             </div>
             {healthCover > 0 ? (
               <>
