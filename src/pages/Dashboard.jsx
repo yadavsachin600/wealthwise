@@ -189,7 +189,7 @@ export default function Dashboard() {
     .reduce((s, e) => s + toINR(toMonthly(e.budgeted_amount, e.frequency), e.currency, rate), 0) + emiTotal + insurancePremiumTotal;
   const wantsExp      = expenses.filter(e => ['Variable', 'Discretionary'].includes(e.category))
     .reduce((s, e) => s + toINR(toMonthly(e.budgeted_amount, e.frequency), e.currency, rate), 0);
-  const invSIP        = investments.reduce((s, i) => s + toINR(i.sip_amount || 0, i.currency, rate), 0);
+  const invSIP        = investments.filter(i => i.track_as_expense).reduce((s, i) => s + toINR(i.sip_amount || 0, i.currency, rate), 0);
   const othersExp     = expenses.filter(e => !['Fixed', 'Variable', 'Discretionary'].includes(e.category))
     .reduce((s, e) => s + toINR(toMonthly(e.budgeted_amount, e.frequency), e.currency, rate), 0);
   const totalExp      = needsExp + wantsExp + invSIP + othersExp;

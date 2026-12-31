@@ -5,6 +5,7 @@ import { useIncome } from '../hooks/useIncome';
 import { useExpenses } from '../hooks/useExpenses';
 import { useLiabilities } from '../hooks/useLiabilities';
 import { useInsurance } from '../hooks/useInsurance';
+import { useInvestments } from '../hooks/useInvestments';
 import { toINR, fmtFull, fmtShort, toMonthly, freqLabel } from '../utils/currency';
 import { SectionHeader } from '../components/shared/SectionHeader';
 import { StatCard } from '../components/ui/StatCard';
@@ -27,6 +28,7 @@ export default function Income() {
   const { expenses, addExpense, updateExpense, deleteExpense } = useExpenses(walletId);
   const { liabilities } = useLiabilities(walletId);
   const { insurance } = useInsurance(walletId);
+  const { investments } = useInvestments(walletId);
 
   const [incomeModal, setIM] = useState(null);
   const [expModal,    setEM] = useState(null);
@@ -39,7 +41,8 @@ export default function Income() {
   const totalExp    = expenses.reduce((s, e) => s + toINR(toMonthly(e.budgeted_amount, e.frequency), e.currency, rate), 0);
   const emiTotal    = liabilities.reduce((s, l) => s + toINR(l.emi_amount, l.currency, rate), 0);
   const insurancePremiumTotal = insurance.reduce((s, i) => s + toINR(toMonthly(i.premium_amount || 0, i.frequency), i.currency, rate), 0);
-  const totalAllExp = totalExp + emiTotal + insurancePremiumTotal;
+  const sipTotal    = investments.filter(i => i.track_as_expense).reduce((s, i) => s + toINR(i.sip_amount || 0, i.currency, rate), 0);
+  const totalAllExp = totalExp + emiTotal + insurancePremiumTotal + sipTotal;
   const savings     = totalIncome - totalAllExp;
   const savingsRate = totalIncome > 0 ? ((savings / totalIncome) * 100).toFixed(0) : 0;
 
@@ -134,6 +137,12 @@ export default function Income() {
               <span>Insurance Premiums</span>
               <span style={{ fontWeight: 600, color: C.danger }}>{fmtFull(insurancePremiumTotal, cur, rate)}</span>
             </div>
+            {sipTotal > 0 && (
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: FONT, fontSize: 13, color: C.textMid, padding: '4px 0' }}>
+                <span>SIPs (from salary)</span>
+                <span style={{ fontWeight: 600, color: C.danger }}>{fmtFull(sipTotal, cur, rate)}</span>
+              </div>
+            )}
             <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: FONT, fontSize: 14, fontWeight: 600, padding: '4px 0' }}>
               <span style={{ color: C.textMid }}>Total / month (normalised)</span>
               <span style={{ color: C.danger }}>{fmts(totalAllExp)}</span>

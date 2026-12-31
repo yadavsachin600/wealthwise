@@ -59,10 +59,11 @@ export function InvestmentForm({ initial, initialAllocations = [], goals = [], i
     onSave(
       {
         ...f,
-        current_value:  Number(f.current_value),
-        current_units:  isUnitBased && f.current_units ? Number(f.current_units) : null,
-        sip_amount:     Number(f.sip_amount) || 0,
-        expected_return: f.expected_return !== '' ? Number(f.expected_return) : null,
+        current_value:   Number(f.current_value),
+        current_units:   isUnitBased && f.current_units ? Number(f.current_units) : null,
+        sip_amount:      Number(f.sip_amount) || 0,
+        track_as_expense: !!(f.track_as_expense && Number(f.sip_amount) > 0),
+        expected_return:  f.expected_return !== '' ? Number(f.expected_return) : null,
       },
       allocs
     );
@@ -121,6 +122,18 @@ export function InvestmentForm({ initial, initialAllocations = [], goals = [], i
         <Field label="Identifier (ISIN / Ticker)" hint="e.g. INF204K01I28 or VOO"><Input value={f.identifier} onChange={e => set('identifier', e.target.value)} /></Field>
         <Field label="Monthly SIP / Contribution"><Input type="number" step="any" value={f.sip_amount} onChange={e => set('sip_amount', e.target.value)} placeholder="0" /></Field>
       </Row2>
+      {Number(f.sip_amount) > 0 && (
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, padding: '10px 12px', borderRadius: 8, background: C.surfaceAlt, border: `1px solid ${C.border}`, marginBottom: 2 }}>
+          <input type="checkbox" id="track_as_expense" checked={!!f.track_as_expense} onChange={e => set('track_as_expense', e.target.checked)}
+            style={{ marginTop: 2, accentColor: C.primary, width: 15, height: 15, cursor: 'pointer', flexShrink: 0 }} />
+          <label htmlFor="track_as_expense" style={{ fontFamily: FONT, fontSize: 13, color: C.text, cursor: 'pointer', lineHeight: 1.4 }}>
+            Deducts from monthly income
+            <span style={{ display: 'block', fontSize: 11, color: C.textSoft, marginTop: 2 }}>
+              Turn on for SIPs paid from in-hand salary. Leave off for pre-salary deductions (401K, EPF, PPF, pension).
+            </span>
+          </label>
+        </div>
+      )}
       <Row2>
         <Field label="Start Date"><Input type="date" value={f.start_date} onChange={e => set('start_date', e.target.value)} /></Field>
         {isDateBound
