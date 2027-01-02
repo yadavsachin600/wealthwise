@@ -14,7 +14,16 @@ export function useIncome(walletId) {
   };
 
   const updateIncome = async (id, changes) => {
-    await db.income.update(id, { ...changes, updated_at: new Date().toISOString() });
+    const now = new Date().toISOString();
+    const existing = await db.income.get(id);
+    if (changes.amount !== undefined && changes.amount !== existing.amount) {
+      await db.updateLog.add({
+        id: uid(), wallet_id: walletId, entity_type: 'Income', entity_id: id,
+        field_name: 'amount', old_value: existing.amount, new_value: changes.amount,
+        currency: existing.currency, created_at: now,
+      });
+    }
+    await db.income.update(id, { ...changes, updated_at: now });
   };
 
   const deleteIncome = async (id) => {

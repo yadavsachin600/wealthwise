@@ -1,4 +1,4 @@
-import { toINR } from './currency';
+import { toINR, toMonthly } from './currency';
 
 function valueAtDate(logs, entityId, fieldName, fallback, date) {
   const relevant = logs
@@ -30,6 +30,14 @@ function netWorthAt(logs, assets, accounts, investments, liabilities, rate, date
 // Last day of month (inclusive of time)
 function monthEnd(year, month) {
   return new Date(year, month + 1, 0, 23, 59, 59, 999);
+}
+
+// Returns total monthly income as it was at a given point in time
+export function incomeAtDate(logs, incomeRecords, rate, date) {
+  return incomeRecords.reduce((sum, inc) => {
+    const amt = valueAtDate(logs, inc.id, 'amount', inc.amount, date);
+    return sum + toINR(toMonthly(amt, inc.frequency), inc.currency, rate);
+  }, 0);
 }
 
 export function buildNetWorthHistory(logs, assets, accounts, investments, liabilities, rate, period, currentYear) {

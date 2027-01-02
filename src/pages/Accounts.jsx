@@ -184,7 +184,15 @@ export default function Accounts() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       <SectionHeader title="Accounts & Cash" sub="Bank accounts and liquid cash" btnLabel="+ Add Account" onBtn={() => setModal({ mode: 'add' })} />
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 300px', gap: 14, alignItems: 'stretch' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: '300px 1fr', gap: 14, alignItems: 'stretch' }}>
+
+        {/* 2×2 stat grid */}
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gridTemplateRows: '1fr 1fr', gap: 10 }}>
+          <StatCard label="Unallocated Cash" value={fmts(unallocatedTotal)} color={C.accent} bg={C.accentLight} sub="Not earmarked" />
+          <StatCard label="Annual Interest (est.)"  value={fmts(annualInterest)}   color={C.indigo}  bg={C.indigoLight}  sub={`Avg ${wavgRate.toFixed(1)}%`} />
+          <StatCard label="INR Accounts"     value={fmtShort(totalINR, 'INR', rate)} color={C.text} bg={C.surfaceAlt} sub={`${accounts.filter(a => a.currency === 'INR').length} accounts`} />
+          <StatCard label="USD Accounts"     value={`$${Math.round(totalUSD).toLocaleString()}`} color={C.warn} bg={C.warnLight} sub={`${accounts.filter(a => a.currency === 'USD').length} accounts`} />
+        </div>
 
         {/* Balance trend chart */}
         <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 12, padding: '20px 22px' }}>
@@ -242,14 +250,6 @@ export default function Accounts() {
               </span>
             ))}
           </div>
-        </div>
-
-        {/* 2×2 stat grid */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gridTemplateRows: '1fr 1fr', gap: 10 }}>
-          <StatCard label="Unallocated Cash" value={fmts(unallocatedTotal)} color={C.accent} bg={C.accentLight} sub="Not earmarked" />
-          <StatCard label="Annual Interest (est.)"  value={fmts(annualInterest)}   color={C.indigo}  bg={C.indigoLight}  sub={`Avg ${wavgRate.toFixed(1)}%`} />
-          <StatCard label="INR Accounts"     value={fmtShort(totalINR, 'INR', rate)} color={C.text} bg={C.surfaceAlt} sub={`${accounts.filter(a => a.currency === 'INR').length} accounts`} />
-          <StatCard label="USD Accounts"     value={`$${Math.round(totalUSD).toLocaleString()}`} color={C.warn} bg={C.warnLight} sub={`${accounts.filter(a => a.currency === 'USD').length} accounts`} />
         </div>
 
       </div>

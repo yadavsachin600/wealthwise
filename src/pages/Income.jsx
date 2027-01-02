@@ -1,4 +1,6 @@
 import { useState, useMemo, useCallback } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from '../db/db';
 
 import { useApp } from '../context/AppContext';
 import { useToastCtx } from '../components/layout/AppShell';
@@ -10,9 +12,9 @@ import { useInvestments } from '../hooks/useInvestments';
 import { useExpenseActuals } from '../hooks/useExpenseActuals';
 import {
   ComposedChart, Bar, Line, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend,
-  AreaChart, Area,
 } from 'recharts';
 import { toINR, fmtShort, toMonthly } from '../utils/currency';
+import { incomeAtDate } from '../utils/updateLogQueries';
 import { SectionHeader } from '../components/shared/SectionHeader';
 
 import { Card } from '../components/ui/Card';
@@ -38,17 +40,19 @@ function ymLabel(ym) {
 const TrendTooltip = ({ active, payload, label }) => {
   if (!active || !payload?.length) return null;
   const fmt = (v) => v != null ? `₹${(v / 100000).toFixed(1)}L` : '—';
+  const d = {};
+  payload.forEach(p => { d[p.dataKey] = p.value; });
+  const hasActuals = (d.ActualDisplay ?? 0) > 0;
   return (
-    <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 8, padding: '10px 14px', fontFamily: FONT, fontSize: 13 }}>
-      <div style={{ fontWeight: 600, color: C.text, marginBottom: 6 }}>{label}</div>
-      {payload.map(p => {
-        const textColor = p.dataKey === 'Budget' ? C.textMid : p.color;
-        return (
-          <div key={p.dataKey} style={{ color: textColor, marginBottom: 2 }}>
-            {p.name}: {fmt(p.value)}
-          </div>
-        );
-      })}
+    <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 8, padding: '10px 14px', fontFamily: FONT, fontSize: 13, minWidth: 160 }}>
+      <div style={{ fontWeight: 600, color: C.text, marginBottom: 8 }}>{label}</div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 16, color: C.indigo,   marginBottom: 3 }}><span>Income</span><span>{fmt(d.Income)}</span></div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 16, color: C.textMid,  marginBottom: 3 }}><span>Budget</span><span>{fmt(d.Budget)}</span></div>
+      {hasActuals && <>
+        <div style={{ borderTop: `1px solid ${C.borderLight}`, margin: '6px 0' }} />
+        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 16, color: '#525252', marginBottom: 3 }}><span>Actual</span><span>{fmt(d.ActualDisplay)}</span></div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 16, color: '#6aab8c' }}><span>Savings</span><span>{fmt(d.SavingsDisplay)}</span></div>
+      </>}
     </div>
   );
 };
@@ -62,6 +66,12 @@ export default function Income() {
   const { insurance, loading: loadingInsurance } = useInsurance(walletId);
   const { investments, loading: loadingInvestments } = useInvestments(walletId);
   const { actuals, saveActual, loading: loadingActuals } = useExpenseActuals(walletId);
+
+  // Fetch all Income-type updateLog entries (no limit) for historical income calculation
+  const incomeLogs = useLiveQuery(
+    () => db.updateLog.where('wallet_id').equals(walletId).and(l => l.entity_type === 'Income').toArray(),
+    [walletId]
+  ) ?? [];
 
   const isReady = !loadingIncome && !loadingExpenses && !loadingLiabilities && !loadingInsurance && !loadingInvestments && !loadingActuals;
 
@@ -189,16 +199,19 @@ export default function Income() {
         sum(liabilities, l => l.emi_amount || 0,                          l => l.currency) +
         sum(insurance,   i => toMonthly(i.premium_amount || 0, i.frequency), i => i.currency) +
         sum(investments.filter(i => i.track_as_expense), i => i.sip_amount || 0, i => i.currency);
+      const [y, m] = ym.split('-').map(Number);
+      const monthEndDate = new Date(y, m, 0, 23, 59, 59, 999); // last moment of the month
+      const incomeForMonth = Math.round(incomeAtDate(incomeLogs, income, rate, monthEndDate));
       return {
         month: ymLabel(ym),
-        Income:  Math.round(totalIncome),
+        Income:  incomeForMonth,
         Budget:  Math.round(totalBudget),
         Actual:  Math.round(actual),
-        Savings: Math.round(totalIncome - actual),
+        Savings: Math.round(incomeForMonth - actual),
         hasActuals,
       };
     });
-  }, [actuals, expenses, liabilities, insurance, investments, monthOptions, totalIncome, totalBudget, rate]);
+  }, [actuals, expenses, liabilities, insurance, investments, incomeLogs, income, monthOptions, totalBudget, rate]);
 
   // ── Inline actual editing ──────────────────────────────────────────────────
   const startEditActual = useCallback((item) => {
@@ -453,25 +466,47 @@ export default function Income() {
               <div style={{ fontFamily: FONT, fontWeight: 600, fontSize: 14, color: C.text }}>Budget vs Actual Trend</div>
               <div style={{ fontFamily: FONT, fontSize: 12, color: C.textSoft, marginTop: 2 }}>Monthly income, budgeted and actual expenses · last 12 months</div>
             </div>
+            {/* Legend */}
+            <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
+              {[
+                { color: '#525252', label: 'Actual' },
+                { color: '#6aab8c', label: 'Savings' },
+                { color: '#e5e5e5', label: 'Budgeted' },
+              ].map(({ color, label }) => (
+                <span key={label} style={{ display: 'flex', alignItems: 'center', gap: 5, fontFamily: FONT, fontSize: 12, color: C.textSoft }}>
+                  <span style={{ width: 10, height: 10, borderRadius: 2, background: color, display: 'inline-block' }} />
+                  {label}
+                </span>
+              ))}
+              <span style={{ display: 'flex', alignItems: 'center', gap: 5, fontFamily: FONT, fontSize: 12, color: C.textSoft }}>
+                <span style={{ width: 14, height: 2, background: C.indigo, display: 'inline-block', borderRadius: 1 }} />
+                Income
+              </span>
+            </div>
           </div>
           <ResponsiveContainer width="100%" height={280}>
-            <ComposedChart data={trendData} margin={{ top: 4, right: 16, bottom: 0, left: 10 }} barCategoryGap="28%">
+            <ComposedChart
+              data={trendData.map(d => ({
+                ...d,
+                ActualDisplay:  d.hasActuals ? d.Actual : 0,
+                SavingsDisplay: d.hasActuals ? Math.max(0, d.Savings) : 0,
+                BudgetDisplay:  d.hasActuals ? 0 : d.Budget,
+              }))}
+              margin={{ top: 4, right: 16, bottom: 0, left: 10 }}
+              barCategoryGap="35%"
+            >
               <CartesianGrid strokeDasharray="3 3" stroke={C.borderLight} vertical={false} />
               <XAxis dataKey="month" tick={{ fontFamily: FONT, fontSize: 11, fill: C.textSoft }} axisLine={false} tickLine={false} />
               <YAxis tickFormatter={v => `${(v / 100000).toFixed(1)}L`} tick={{ fontFamily: FONT, fontSize: 11, fill: C.textSoft }} axisLine={false} tickLine={false} width={42} />
               <Tooltip content={TrendTooltip} />
-              <Legend wrapperStyle={{ fontFamily: FONT, fontSize: 12, paddingTop: 12 }} formatter={(value) => <span style={{ color: C.text }}>{value}</span>} />
-              <Bar dataKey="Budget" name="Budgeted" fill={C.borderLight} radius={[3, 3, 0, 0]} />
-              <Bar dataKey="Actual" name="Actual" fill="#525252" radius={[3, 3, 0, 0]}>
-                {trendData.map((entry, idx) => (
-                  <Cell key={idx} fill={entry.hasActuals ? '#525252' : '#e5e5e5'} />
-                ))}
-              </Bar>
-              <Bar dataKey="Savings" name="Savings" fill="#6aab8c" radius={[3, 3, 0, 0]}>
-                {trendData.map((entry, idx) => (
-                  <Cell key={idx} fill={entry.hasActuals ? '#6aab8c' : '#e5e5e5'} />
-                ))}
-              </Bar>
+              {/* Future months: light budget placeholder bar */}
+              <Bar dataKey="BudgetDisplay" name="Budgeted" stackId="a" fill="#e5e5e5" radius={[3, 3, 3, 3]} />
+              {/* Past months: Actual (bottom) + Savings (top) stacked */}
+              <Bar dataKey="ActualDisplay" name="Actual" stackId="a" fill="#525252" radius={[0, 0, 3, 3]} />
+              <Bar dataKey="SavingsDisplay" name="Savings" stackId="a" fill="#6aab8c" radius={[3, 3, 0, 0]} />
+              {/* Budget reference line */}
+              <Line dataKey="Budget" name="Budget" type="linear" stroke="#d4d4d4" strokeWidth={1.5} strokeDasharray="4 2" dot={false} legendType="none" />
+              {/* Income line */}
               <Line dataKey="Income" name="Income" type="monotone" stroke={C.indigo} strokeWidth={2} strokeDasharray="5 3" dot={false} />
             </ComposedChart>
           </ResponsiveContainer>

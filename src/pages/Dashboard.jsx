@@ -116,8 +116,8 @@ export default function Dashboard() {
   const { accounts,    updateAccount }    = useAccounts(walletId);
   const { investments, updateInvestment } = useInvestments(walletId);
   const { liabilities, updateLiability }  = useLiabilities(walletId);
-  const { income }     = useIncome(walletId);
-  const { expenses }   = useExpenses(walletId);
+  const { income }    = useIncome(walletId);
+  const { expenses }  = useExpenses(walletId);
   const { goals: rawGoals, goalLinks, accountGoalLinks } = useGoals(walletId);
   const { insurance }  = useInsurance(walletId);
 
@@ -343,10 +343,10 @@ export default function Dashboard() {
 
   const handleQuickUpdateSave = async ({ invVals, assetVals, acctVals, liabVals }) => {
     const promises = [
-      ...investments.filter(i => invVals[i.id]  !== i.current_value).map(i => updateInvestment(i.id, { current_value: invVals[i.id] })),
-      ...assets.filter(a      => assetVals[a.id] !== a.current_value).map(a => updateAsset(a.id,      { current_value: assetVals[a.id] })),
-      ...accounts.filter(a    => acctVals[a.id]  !== a.balance)      .map(a => updateAccount(a.id,    { balance: acctVals[a.id] })),
-      ...liabilities.filter(l => liabVals[l.id]  !== l.outstanding)  .map(l => updateLiability(l.id, { outstanding: liabVals[l.id] })),
+      ...investments.filter(i => invVals[i.id]    !== i.current_value)    .map(i => updateInvestment(i.id,  { current_value: invVals[i.id] })),
+      ...assets.filter(a      => assetVals[a.id]  !== a.current_value)    .map(a => updateAsset(a.id,       { current_value: assetVals[a.id] })),
+      ...accounts.filter(a    => acctVals[a.id]   !== a.balance)          .map(a => updateAccount(a.id,     { balance: acctVals[a.id] })),
+      ...liabilities.filter(l => liabVals[l.id]   !== l.outstanding)      .map(l => updateLiability(l.id,  { outstanding: liabVals[l.id] })),
     ];
     await Promise.all(promises);
     toast.push(`Quick update saved — ${promises.length} value${promises.length !== 1 ? 's' : ''} updated`);
