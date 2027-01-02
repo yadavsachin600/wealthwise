@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
-import { Repeat, ChevronDown, ArrowUp, ArrowDown, ArrowUpDown } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Repeat, ChevronDown, ArrowUp, ArrowDown, ArrowUpDown, ArrowRight } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useApp } from '../context/AppContext';
 import { useToastCtx } from '../components/layout/AppShell';
@@ -37,14 +38,15 @@ const TAB_LABELS = {
 };
 
 const COL_WIDTHS = {
-  name:    'minmax(200px, 1fr)',
+  name:    'minmax(160px, 1fr)',
   value:   '130px',
-  invested:'120px',
-  gain:    '120px',
-  xirr:    '100px',
-  actions: '80px',
+  invested:'110px',
+  gain:    '110px',
+  xirr:    '90px',
+  goals:   '130px',
+  actions: '64px',
 };
-const GRID = `${COL_WIDTHS.name} ${COL_WIDTHS.value} ${COL_WIDTHS.invested} ${COL_WIDTHS.gain} ${COL_WIDTHS.xirr} ${COL_WIDTHS.actions}`;
+const GRID = `${COL_WIDTHS.name} ${COL_WIDTHS.value} ${COL_WIDTHS.invested} ${COL_WIDTHS.gain} ${COL_WIDTHS.xirr} ${COL_WIDTHS.goals} ${COL_WIDTHS.actions}`;
 
 function SortIcon({ col, sortBy, sortDir }) {
   if (sortBy !== col) return <ArrowUpDown size={11} style={{ opacity: 0.4 }} />;
@@ -56,7 +58,7 @@ function TableHeader({ sortBy, sortDir, onSort }) {
     <div
       onClick={() => onSort(key)}
       style={{
-        fontFamily: FONT, fontSize: 11, fontWeight: 600, color: sortBy === key ? C.primary : C.textSoft,
+        fontFamily: FONT, fontSize: 10, fontWeight: 600, color: sortBy === key ? C.primary : C.textSoft,
         textTransform: 'uppercase', letterSpacing: 0.6, cursor: 'pointer',
         display: 'flex', alignItems: 'center', gap: 4,
         justifyContent: align === 'right' ? 'flex-end' : 'flex-start',
@@ -77,6 +79,7 @@ function TableHeader({ sortBy, sortDir, onSort }) {
       {col('invested','Invested',      'right')}
       {col('return',  'Gain / Loss',   'right')}
       {col('xirr',    'XIRR',          'right')}
+      <div style={{ fontFamily: FONT, fontSize: 10, fontWeight: 600, color: C.textSoft, textTransform: 'uppercase', letterSpacing: 0.6, textAlign: 'right' }}>Goals</div>
       <div />
     </div>
   );
@@ -122,7 +125,7 @@ function GroupRow({ type, count, totalValue, groupXirr, collapsed, onToggle, fmt
           </span>
         )}
       </div>
-      <div />
+      <div /><div />
     </div>
   );
 }
@@ -142,6 +145,7 @@ export default function Investments() {
   const [collapsedGroups, setCollapsedGroups] = useState(new Set());
   const [modal,         setModal]         = useState(null);
   const [confirm,       setConfirm]       = useState(null);
+  const [goalPopover,   setGoalPopover]   = useState(null);
 
   const rawTxns = useLiveQuery(() => db.investmentTransactions.toArray(), []);
   const txMap = useMemo(() => {
@@ -265,6 +269,7 @@ export default function Investments() {
       });
   }, [activeType, sorted, txMap, rate]);
 
+  const navigate = useNavigate();
   const fmts = (inr) => fmtShort(inr, cur, rate);
   const fmt  = (v, c) => fmtFull(toINR(v, c, rate), cur, rate);
 
@@ -384,6 +389,26 @@ export default function Investments() {
               >
                 Add tx
               </div>
+            )}
+          </div>
+
+          {/* Goals */}
+          <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'center' }}>
+            {links.slice(0, 2).map(l => {
+              const g = goalMap[l.goal_id];
+              return g ? (
+                <span
+                  key={l.id}
+                  title={g.name}
+                  onClick={(e) => { e.stopPropagation(); setGoalPopover({ goal: g, pct: l.pct }); }}
+                  style={{ cursor: 'pointer' }}
+                >
+                  <Tag label={`${g.icon} ${l.pct}%`} color={g.color} />
+                </span>
+              ) : null;
+            })}
+            {links.length > 2 && (
+              <span style={{ fontFamily: FONT, fontSize: 11, color: C.textSoft }}>+{links.length - 2}</span>
             )}
           </div>
 
@@ -519,10 +544,10 @@ export default function Investments() {
                     collapsed={isCollapsed} onToggle={() => toggleGroup(type)} fmts={fmts}
                   />
                   {!isCollapsed && (
-                    <>
+                    <div style={{ paddingLeft: 28, borderLeft: `2px solid ${TYPE_COLORS[type] || C.borderLight}`, marginLeft: 20 }}>
                       <TableHeader sortBy={sortBy} sortDir={sortDir} onSort={toggleSort} />
                       {items.map((inv, idx) => renderRow(inv, idx))}
-                    </>
+                    </div>
                   )}
                 </div>
               );
@@ -550,6 +575,50 @@ export default function Investments() {
           />
         </Modal>
       )}
+
+      {goalPopover && (() => {
+        const { goal: g, pct } = goalPopover;
+        const currentYear = new Date().getFullYear();
+        const yearsLeft   = g.target_year - currentYear;
+        return (
+          <Modal title={`${g.icon} ${g.name}`} onClose={() => setGoalPopover(null)} width={340}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                {[
+                  { label: 'Type',        value: g.goal_type },
+                  { label: 'Target Year', value: g.target_year },
+                  { label: 'Years Left',  value: yearsLeft > 0 ? `${yearsLeft} yr` : 'Reached' },
+                  { label: 'Allocation',  value: `${pct}%`, color: g.color },
+                ].map(({ label, value, color }) => (
+                  <div key={label} style={{ background: C.surfaceAlt, borderRadius: 8, padding: '10px 12px' }}>
+                    <div style={{ fontFamily: FONT, fontSize: 11, color: C.textSoft, marginBottom: 4 }}>{label}</div>
+                    <div style={{ fontFamily: FONT, fontSize: 14, fontWeight: 600, color: color || C.text }}>{value}</div>
+                  </div>
+                ))}
+              </div>
+              {g.target_amount > 0 && (
+                <div style={{ background: C.surfaceAlt, borderRadius: 8, padding: '10px 12px' }}>
+                  <div style={{ fontFamily: FONT, fontSize: 11, color: C.textSoft, marginBottom: 4 }}>Target Amount</div>
+                  <div style={{ fontFamily: FONT, fontSize: 14, fontWeight: 600, color: C.text }}>
+                    {g.target_currency === 'INR' ? '₹' : '$'}{g.target_amount.toLocaleString('en-IN')} {g.target_currency}
+                  </div>
+                </div>
+              )}
+              {g.notes && (
+                <div style={{ fontFamily: FONT, fontSize: 12, color: C.textMid, fontStyle: 'italic' }}>{g.notes}</div>
+              )}
+              <div style={{ borderTop: `1px solid ${C.border}`, paddingTop: 12 }}>
+                <button
+                  onClick={() => { setGoalPopover(null); navigate('/goals', { state: { highlightId: g.id } }); }}
+                  style={{ fontFamily: FONT, fontSize: 12, color: C.primary, background: 'none', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 5, padding: 0, fontWeight: 500 }}
+                >
+                  Open goal <ArrowRight size={13} />
+                </button>
+              </div>
+            </div>
+          </Modal>
+        );
+      })()}
 
       {confirm && (
         <Confirm
