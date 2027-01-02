@@ -36,33 +36,93 @@ const TAB_LABELS = {
   'Other':         'Other',
 };
 
-function MetricCol({ label, children }) {
+const COL_WIDTHS = {
+  name:    'minmax(200px, 1fr)',
+  value:   '130px',
+  invested:'120px',
+  gain:    '120px',
+  xirr:    '100px',
+  actions: '80px',
+};
+const GRID = `${COL_WIDTHS.name} ${COL_WIDTHS.value} ${COL_WIDTHS.invested} ${COL_WIDTHS.gain} ${COL_WIDTHS.xirr} ${COL_WIDTHS.actions}`;
+
+function SortIcon({ col, sortBy, sortDir }) {
+  if (sortBy !== col) return <ArrowUpDown size={11} style={{ opacity: 0.4 }} />;
+  return sortDir === 'asc' ? <ArrowUp size={11} /> : <ArrowDown size={11} />;
+}
+
+function TableHeader({ sortBy, sortDir, onSort }) {
+  const col = (key, label, align = 'left') => (
+    <div
+      onClick={() => onSort(key)}
+      style={{
+        fontFamily: FONT, fontSize: 11, fontWeight: 600, color: sortBy === key ? C.primary : C.textSoft,
+        textTransform: 'uppercase', letterSpacing: 0.6, cursor: 'pointer',
+        display: 'flex', alignItems: 'center', gap: 4,
+        justifyContent: align === 'right' ? 'flex-end' : 'flex-start',
+        userSelect: 'none',
+      }}
+    >
+      {label} <SortIcon col={key} sortBy={sortBy} sortDir={sortDir} />
+    </div>
+  );
   return (
-    <div>
-      <div style={{ fontFamily: FONT, fontSize: 12, color: C.textSoft, marginBottom: 3 }}>{label}</div>
-      {children}
+    <div style={{
+      display: 'grid', gridTemplateColumns: GRID, gap: 0,
+      padding: '9px 20px', borderBottom: `1px solid ${C.border}`,
+      background: C.surfaceAlt,
+    }}>
+      {col('name',    'Investment')}
+      {col('value',   'Current Value', 'right')}
+      {col('invested','Invested',      'right')}
+      {col('return',  'Gain / Loss',   'right')}
+      {col('xirr',    'XIRR',          'right')}
+      <div />
     </div>
   );
 }
 
-function GroupHeader({ type, count, totalValue, groupXirr, fmts }) {
+function GroupRow({ type, count, totalValue, groupXirr, collapsed, onToggle, fmts }) {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '8px 0 4px' }}>
-      <div style={{ flex: 1, height: 1, background: C.border }} />
-      <div style={{ fontFamily: FONT, fontSize: 12, color: C.textSoft, whiteSpace: 'nowrap', display: 'flex', gap: 8 }}>
-        <span style={{ color: C.textMid, fontWeight: 500 }}>{TAB_LABELS[type] || type} ({count})</span>
-        <span>·</span>
-        <span>{fmts(totalValue)}</span>
+    <div
+      onClick={onToggle}
+      style={{
+        display: 'grid', gridTemplateColumns: GRID, gap: 0,
+        padding: '10px 20px', borderBottom: `1px solid ${C.borderLight}`,
+        background: C.surface, cursor: 'pointer',
+        alignItems: 'center',
+      }}
+    >
+      {/* Name col: type label + counts */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <ChevronDown
+          size={14}
+          style={{ color: C.textSoft, transition: 'transform 0.2s', transform: collapsed ? 'rotate(-90deg)' : 'none', flexShrink: 0 }}
+        />
+        <span style={{ fontFamily: FONT, fontSize: 12, fontWeight: 600, color: C.textMid }}>
+          {TAB_LABELS[type] || type}
+        </span>
+        <span style={{ fontFamily: FONT, fontSize: 11, color: C.textSoft, background: C.borderLight, borderRadius: 99, padding: '1px 7px' }}>
+          {count}
+        </span>
+      </div>
+      {/* Value */}
+      <div style={{ fontFamily: FONT, fontSize: 12, fontWeight: 500, color: C.textMid, textAlign: 'right' }}>
+        {fmts(totalValue)}
+      </div>
+      {/* Invested — blank */}
+      <div />
+      {/* Gain — blank */}
+      <div />
+      {/* XIRR */}
+      <div style={{ textAlign: 'right' }}>
         {groupXirr !== null && (
-          <>
-            <span>·</span>
-            <span style={{ color: groupXirr >= 0 ? C.accent : C.danger, fontWeight: 500 }}>
-              XIRR {groupXirr >= 0 ? '+' : ''}{groupXirr}%
-            </span>
-          </>
+          <span style={{ fontFamily: FONT, fontSize: 12, fontWeight: 600, color: groupXirr >= 0 ? C.accent : C.danger }}>
+            {groupXirr >= 0 ? '+' : ''}{groupXirr}%
+          </span>
         )}
       </div>
-      <div style={{ flex: 1, height: 1, background: C.border }} />
+      <div />
     </div>
   );
 }
@@ -79,10 +139,10 @@ export default function Investments() {
   const [sortBy,        setSortBy]        = useState('value');
   const [sortDir,       setSortDir]       = useState('desc');
   const [expandedId,    setExpandedId]    = useState(null);
+  const [collapsedGroups, setCollapsedGroups] = useState(new Set());
   const [modal,         setModal]         = useState(null);
   const [confirm,       setConfirm]       = useState(null);
 
-  // Pre-load all transactions once at page level
   const rawTxns = useLiveQuery(() => db.investmentTransactions.toArray(), []);
   const txMap = useMemo(() => {
     const m = new Map();
@@ -96,13 +156,11 @@ export default function Investments() {
   const goalMap     = Object.fromEntries(goals.map(g => [g.id, g]));
   const linksForInv = (invId) => goalLinks.filter(l => l.investment_id === invId);
 
-  // Tabs — only show types that exist in data
   const availableTypes = useMemo(() => [
     'All',
     ...TYPE_ORDER.slice(1).filter(t => investments.some(i => i.investment_type === t)),
   ], [investments]);
 
-  // Filtered dataset
   const filtered = useMemo(() => investments.filter(inv => {
     const typeMatch    = activeType    === 'All' || inv.investment_type === activeType;
     const countryMatch = activeCountry === 'All' || inv.country === (activeCountry === 'India' ? 'IN' : 'US');
@@ -133,10 +191,7 @@ export default function Investments() {
       txs.filter(t => ['Buy', 'Contribution', 'Sell', 'Dividend', 'Withdrawal'].includes(t.type))
         .forEach(t => {
           const isOut = ['Buy', 'Contribution'].includes(t.type);
-          allFlows.push({
-            date: new Date(t.date),
-            amount: isOut ? -toINR(t.amount, inv.currency, rate) : toINR(t.amount, inv.currency, rate),
-          });
+          allFlows.push({ date: new Date(t.date), amount: isOut ? -toINR(t.amount, inv.currency, rate) : toINR(t.amount, inv.currency, rate) });
         });
     });
     if (!allFlows.length) return null;
@@ -146,7 +201,6 @@ export default function Investments() {
     return r !== null ? parseFloat((r * 100).toFixed(1)) : null;
   }, [filtered, txMap, summaryTotalValue, rate]);
 
-  // Sort
   const toggleSort = (col) => {
     if (sortBy === col) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
     else { setSortBy(col); setSortDir('desc'); }
@@ -163,7 +217,6 @@ export default function Investments() {
         valA = toINR(a.current_value, a.currency, rate);
         valB = toINR(b.current_value, b.currency, rate); break;
       case 'xirr':
-        // Use original currency so % is correct
         valA = calcXirr(txsA, a.current_value) ?? -Infinity;
         valB = calcXirr(txsB, b.current_value) ?? -Infinity; break;
       case 'return':
@@ -212,7 +265,6 @@ export default function Investments() {
       });
   }, [activeType, sorted, txMap, rate]);
 
-  // Formatters
   const fmts = (inr) => fmtShort(inr, cur, rate);
   const fmt  = (v, c) => fmtFull(toINR(v, c, rate), cur, rate);
 
@@ -233,117 +285,129 @@ export default function Investments() {
     setModal({ mode: 'edit', item: inv, initialAllocations });
   };
 
-  const toggleExpand = (invId) => setExpandedId(id => id === invId ? null : invId);
+  const toggleGroup = (type) => {
+    setCollapsedGroups(prev => {
+      const next = new Set(prev);
+      if (next.has(type)) next.delete(type); else next.add(type);
+      return next;
+    });
+  };
 
-  // ── Investment row card ──────────────────────────────────────────────────────
-  const renderRow = (inv) => {
-    const txs       = txMap.get(inv.id) || [];
+  // ── Table row ─────────────────────────────────────────────────────────────────
+  const renderRow = (inv, idx) => {
+    const txs        = txMap.get(inv.id) || [];
     const investedAmt = totalInvested(txs);
     const investedINR = toINR(investedAmt, inv.currency, rate);
-    const xirrPct   = calcXirr(txs, inv.current_value);
-    const absRetPct = absoluteReturn(txs, inv.current_value);
-    const links     = linksForInv(inv.id);
+    const xirrPct    = calcXirr(txs, inv.current_value);
+    const absRetPct  = absoluteReturn(txs, inv.current_value);
+    const gainINR    = toINR(inv.current_value, inv.currency, rate) - investedINR;
+    const links      = linksForInv(inv.id);
     const isExpanded = expandedId === inv.id;
+    const isEven     = idx % 2 === 1;
 
     return (
-      <div key={inv.id} style={{ border: `1px solid ${C.border}`, borderRadius: 10, background: C.surface, marginBottom: 8, overflow: 'hidden' }}>
-        <div style={{ padding: '14px 18px' }}>
-
-          {/* Title row */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-              <Tag label={inv.investment_type} color={TYPE_COLORS[inv.investment_type] || C.textSoft} />
-              <span>{inv.country === 'IN' ? '🇮🇳' : '🇺🇸'}</span>
-              <span style={{ fontFamily: FONT, fontSize: 14, fontWeight: 600, color: C.text }}>{inv.name}</span>
+      <div key={inv.id}>
+        <div
+          onClick={() => openEdit(inv)}
+          style={{
+            display: 'grid', gridTemplateColumns: GRID, gap: 0,
+            padding: '14px 20px',
+            borderBottom: `1px solid ${C.borderLight}`,
+            background: isExpanded ? C.primaryLight : isEven ? C.surfaceAlt : C.surface,
+            alignItems: 'center',
+            transition: 'background 0.12s',
+            cursor: 'pointer',
+          }}
+        >
+          {/* Name */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+              <span style={{ fontSize: 12 }}>{inv.country === 'IN' ? '🇮🇳' : '🇺🇸'}</span>
+              <span style={{ fontFamily: FONT, fontSize: 12, fontWeight: 600, color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{inv.name}</span>
               {inv.sip_amount > 0 && (
-                <span style={{ fontFamily: FONT, fontSize: 12, color: C.indigo, background: C.indigoLight, borderRadius: 99, padding: '2px 8px', fontWeight: 500, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                  <Repeat size={11} /> SIP {fmts(toINR(inv.sip_amount, inv.currency, rate))}/mo
+                <span style={{ fontFamily: FONT, fontSize: 11, color: C.indigo, background: C.indigoLight, borderRadius: 99, padding: '1px 7px', fontWeight: 500, display: 'inline-flex', alignItems: 'center', gap: 3, flexShrink: 0 }}>
+                  <Repeat size={10} /> SIP
                 </span>
               )}
               {inv.end_date && (
-                <span style={{ fontFamily: FONT, fontSize: 12, color: C.warn, background: C.warnLight, borderRadius: 99, padding: '2px 8px', fontWeight: 500 }}>
+                <span style={{ fontFamily: FONT, fontSize: 11, color: C.warn, background: C.warnLight, borderRadius: 99, padding: '1px 7px', flexShrink: 0 }}>
                   Matures {inv.end_date}
                 </span>
               )}
             </div>
-            <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexShrink: 0 }}>
-              <span
-                style={{ fontFamily: FONT, fontSize: 12, color: C.textSoft, cursor: 'pointer' }}
-                onClick={() => toggleExpand(inv.id)}
-              >
-                {txs.length} tx
-              </span>
-              <span
-                style={{ fontFamily: FONT, fontSize: 12, color: C.primary, cursor: 'pointer' }}
+            {inv.identifier && (
+              <span style={{ fontFamily: FONT, fontSize: 11, color: C.textSoft }}>{inv.identifier}</span>
+            )}
+          </div>
+
+          {/* Current Value */}
+          <div style={{ textAlign: 'right' }}>
+            <div style={{ fontFamily: FONT, fontSize: 12, fontWeight: 400, color: C.text }}>{fmt(inv.current_value, inv.currency)}</div>
+            {inv.current_units != null && (
+              <div style={{ fontFamily: FONT, fontSize: 11, color: C.textSoft, marginTop: 2 }}>{inv.current_units.toLocaleString()} units</div>
+            )}
+          </div>
+
+          {/* Invested */}
+          <div style={{ textAlign: 'right' }}>
+            <div style={{ fontFamily: FONT, fontSize: 12, fontWeight: 400, color: C.textMid }}>
+              {investedAmt > 0 ? fmts(investedINR) : '—'}
+            </div>
+          </div>
+
+          {/* Gain / Loss */}
+          <div style={{ textAlign: 'right' }}>
+            {absRetPct !== null ? (
+              <>
+                <div style={{ fontFamily: FONT, fontSize: 12, fontWeight: 400, color: absRetPct >= 0 ? C.accent : C.danger }}>
+                  {absRetPct >= 0 ? '+' : ''}{absRetPct}%
+                </div>
+                <div style={{ fontFamily: FONT, fontSize: 11, color: gainINR >= 0 ? C.accent : C.danger, marginTop: 2 }}>
+                  {gainINR >= 0 ? '+' : ''}{fmts(Math.abs(gainINR))}
+                </div>
+              </>
+            ) : (
+              <div style={{ fontFamily: FONT, fontSize: 12, color: C.textSoft }}>—</div>
+            )}
+          </div>
+
+          {/* XIRR */}
+          <div style={{ textAlign: 'right' }}>
+            {xirrPct !== null ? (
+              <div style={{ fontFamily: FONT, fontSize: 12, fontWeight: 400, color: xirrPct >= 0 ? C.accent : C.danger }}>
+                {xirrPct >= 0 ? '+' : ''}{xirrPct}%
+              </div>
+            ) : (
+              <div
+                style={{ fontFamily: FONT, fontSize: 11, color: C.primary, cursor: 'pointer', textAlign: 'right' }}
                 onClick={(e) => { e.stopPropagation(); openEdit(inv); }}
               >
-                Edit
-              </span>
-              <span
-                onClick={() => toggleExpand(inv.id)}
-                style={{ cursor: 'pointer', display: 'inline-flex', color: C.textSoft, transition: 'transform 0.2s', transform: isExpanded ? 'rotate(180deg)' : 'none' }}
-              >
-                <ChevronDown size={15} />
-              </span>
-            </div>
+                Add tx
+              </div>
+            )}
           </div>
 
-          {/* Metrics grid */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5,1fr)', gap: 16 }}>
-            <MetricCol label="Current Value">
-              <div style={{ fontFamily: FONT, fontSize: 14, fontWeight: 600, color: C.primary }}>{fmt(inv.current_value, inv.currency)}</div>
-            </MetricCol>
-
-            <MetricCol label="Invested">
-              <div style={{ fontFamily: FONT, fontSize: 14, fontWeight: 500, color: C.textMid }}>
-                {investedAmt > 0 ? fmts(investedINR) : '—'}
-              </div>
-            </MetricCol>
-
-            <MetricCol label="Abs Return">
-              <div style={{ fontFamily: FONT, fontSize: 14, fontWeight: 600, color: absRetPct === null ? C.textSoft : absRetPct >= 0 ? C.accent : C.danger }}>
-                {absRetPct !== null ? `${absRetPct >= 0 ? '+' : ''}${absRetPct}%` : '—'}
-              </div>
-            </MetricCol>
-
-            <MetricCol label="XIRR">
-              {xirrPct !== null ? (
-                <div style={{ fontFamily: FONT, fontSize: 15, fontWeight: 700, color: xirrPct >= 0 ? C.accent : C.danger }}>
-                  {xirrPct >= 0 ? '+' : ''}{xirrPct}%
-                </div>
-              ) : (
-                <div
-                  style={{ fontFamily: FONT, fontSize: 12, color: C.primary, cursor: 'pointer' }}
-                  onClick={(e) => { e.stopPropagation(); setExpandedId(inv.id); }}
-                >
-                  Add transactions
-                </div>
-              )}
-            </MetricCol>
-
-            <MetricCol label={inv.identifier ? 'ISIN / Ticker' : inv.current_units != null ? 'Units' : 'Owner'}>
-              <div style={{ fontFamily: FONT, fontSize: 14, color: C.textMid }}>
-                {inv.identifier || (inv.current_units != null ? inv.current_units.toLocaleString() : inv.owner || '—')}
-              </div>
-            </MetricCol>
+          {/* Actions */}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end' }}>
+            <button
+              onClick={(e) => { e.stopPropagation(); setExpandedId(id => id === inv.id ? null : inv.id); }}
+              title={`${txs.length} transactions`}
+              style={{
+                background: 'none', border: `1px solid ${C.border}`, cursor: 'pointer',
+                borderRadius: 6, padding: '2px 7px',
+                fontFamily: FONT, fontSize: 11, color: isExpanded ? C.primary : C.textSoft,
+                display: 'flex', alignItems: 'center', gap: 3,
+              }}
+            >
+              {txs.length} tx
+              <ChevronDown size={11} style={{ transition: 'transform 0.2s', transform: isExpanded ? 'rotate(180deg)' : 'none' }} />
+            </button>
           </div>
-
-          {/* Goal tags */}
-          {links.length > 0 && (
-            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 12 }}>
-              {links.map(l => {
-                const g = goalMap[l.goal_id];
-                return g ? (
-                  <Tag key={l.id} label={`${g.icon} ${g.name} ${l.pct}%`} color={g.color} />
-                ) : null;
-              })}
-            </div>
-          )}
         </div>
 
         {/* Expanded transaction history */}
         {isExpanded && (
-          <div style={{ borderTop: `1px solid ${C.border}`, background: C.surface, padding: '16px 18px 18px' }}>
+          <div style={{ borderBottom: `1px solid ${C.border}`, background: C.surface, padding: '16px 20px 20px' }}>
             <TransactionHistory
               investmentId={inv.id}
               investmentType={inv.investment_type}
@@ -367,17 +431,8 @@ export default function Investments() {
 
       {/* Summary bar */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5,1fr)', gap: 10 }}>
-        <StatCard
-          label="Total Value"
-          value={fmts(summaryTotalValue)}
-          color={C.primary} bg={C.primaryLight}
-          sub={`${filtered.length} holding${filtered.length !== 1 ? 's' : ''}`}
-        />
-        <StatCard
-          label="Invested"
-          value={summaryTotalInvested > 0 ? fmts(summaryTotalInvested) : '—'}
-          color={C.textMid} bg={C.surfaceAlt}
-        />
+        <StatCard label="Total Value" value={fmts(summaryTotalValue)} color={C.primary} bg={C.primaryLight} sub={`${filtered.length} holding${filtered.length !== 1 ? 's' : ''}`} />
+        <StatCard label="Invested" value={summaryTotalInvested > 0 ? fmts(summaryTotalInvested) : '—'} color={C.textMid} bg={C.surfaceAlt} />
         <StatCard
           label="Gain / Loss"
           value={summaryAbsReturn !== null ? `${summaryAbsReturn >= 0 ? '+' : ''}${summaryAbsReturn}%` : '—'}
@@ -443,53 +498,43 @@ export default function Investments() {
         </div>
       </div>
 
-      {/* Sort bar */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-        <span style={{ fontFamily: FONT, fontSize: 12, color: C.textSoft, marginRight: 2 }}>Sort by:</span>
-        {[
-          { key: 'value',  label: 'Value'  },
-          { key: 'name',   label: 'Name'   },
-          { key: 'xirr',   label: 'XIRR'  },
-          { key: 'return', label: 'Return' },
-        ].map(({ key, label }) => (
-          <button
-            key={key}
-            onClick={() => toggleSort(key)}
-            style={{
-              fontFamily: FONT, fontSize: 12, padding: '4px 12px', borderRadius: 6, cursor: 'pointer',
-              border: sortBy === key ? `1.5px solid ${C.primary}` : `1px solid ${C.border}`,
-              background: sortBy === key ? C.primaryLight : C.surface,
-              color: sortBy === key ? C.primary : C.textMid,
-              fontWeight: sortBy === key ? 500 : 400,
-            }}
-          >
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>
-              {label} {sortBy === key ? (sortDir === 'asc' ? <ArrowUp size={11} /> : <ArrowDown size={11} />) : <ArrowUpDown size={11} />}
-            </span>
-          </button>
-        ))}
-      </div>
-
-      {/* Investment list */}
+      {/* Table */}
       {sorted.length === 0 ? (
-        <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 10, padding: '40px 24px', textAlign: 'center' }}>
+        <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 12, padding: '40px 24px', textAlign: 'center' }}>
           <div style={{ fontFamily: FONT, fontSize: 15, color: C.textSoft, marginBottom: 14 }}>
             No {activeType !== 'All' ? (TAB_LABELS[activeType] || activeType) : ''} investments found
             {activeCountry !== 'All' ? ` in ${activeCountry}` : ''}.
           </div>
           <Button label="+ Add Investment" onClick={() => setModal({ mode: 'add', initialAllocations: [] })} small />
         </div>
-      ) : displayGroups ? (
-        displayGroups.map(({ type, items, totalValue, groupXirr }) => (
-          <div key={type}>
-            <GroupHeader type={type} count={items.length} totalValue={totalValue} groupXirr={groupXirr} fmts={fmts} />
-            {items.map(inv => renderRow(inv))}
-          </div>
-        ))
       ) : (
-        sorted.map(inv => renderRow(inv))
+        <div style={{ border: `1px solid ${C.border}`, borderRadius: 12, overflow: 'hidden', background: C.surface }}>
+          {displayGroups ? (
+            displayGroups.map(({ type, items, totalValue, groupXirr }) => {
+              const isCollapsed = collapsedGroups.has(type);
+              return (
+                <div key={type}>
+                  <GroupRow
+                    type={type} count={items.length} totalValue={totalValue} groupXirr={groupXirr}
+                    collapsed={isCollapsed} onToggle={() => toggleGroup(type)} fmts={fmts}
+                  />
+                  {!isCollapsed && (
+                    <>
+                      <TableHeader sortBy={sortBy} sortDir={sortDir} onSort={toggleSort} />
+                      {items.map((inv, idx) => renderRow(inv, idx))}
+                    </>
+                  )}
+                </div>
+              );
+            })
+          ) : (
+            <>
+              <TableHeader sortBy={sortBy} sortDir={sortDir} onSort={toggleSort} />
+              {sorted.map((inv, idx) => renderRow(inv, idx))}
+            </>
+          )}
+        </div>
       )}
-
 
       {modal && (
         <Modal title={modal.mode === 'add' ? 'Add Investment' : 'Edit Investment'} onClose={() => setModal(null)} width={560}>
