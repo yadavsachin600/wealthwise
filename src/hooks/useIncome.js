@@ -21,5 +21,5 @@ export function useIncome(walletId) {
     await db.income.update(id, { is_active: false, updated_at: new Date().toISOString() });
   };
 
-  return { income: income ?? [], addIncome, updateIncome, deleteIncome };
+  return { income: income ?? [], loading: income === undefined, addIncome, updateIncome, deleteIncome };
 }

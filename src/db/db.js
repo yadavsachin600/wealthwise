@@ -62,6 +62,10 @@ db.version(6).stores({
   accountTransactions: 'id, wallet_id, account_id, date, type, is_active',
 });
 
+db.version(7).stores({
+  expenseActuals: 'id, wallet_id, expense_id, year_month, [expense_id+year_month]',
+});
+
 db.version(5).stores({
   institutions: 'id, wallet_id, name, institution_type, country, is_active',
   accounts:     'id, wallet_id, account_type, country, owner, is_active, institution_id',

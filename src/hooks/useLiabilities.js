@@ -30,5 +30,5 @@ export function useLiabilities(walletId) {
     await db.liabilities.update(id, { is_active: false, updated_at: new Date().toISOString() });
   };
 
-  return { liabilities: liabilities ?? [], addLiability, updateLiability, deleteLiability };
+  return { liabilities: liabilities ?? [], loading: liabilities === undefined, addLiability, updateLiability, deleteLiability };
 }

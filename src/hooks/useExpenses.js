@@ -18,8 +18,8 @@ export function useExpenses(walletId) {
   };
 
   const deleteExpense = async (id) => {
-    await db.expenses.update(id, { is_active: false, updated_at: new Date().toISOString() });
+    await db.expenses.delete(id);
   };
 
-  return { expenses: expenses ?? [], addExpense, updateExpense, deleteExpense };
+  return { expenses: expenses ?? [], loading: expenses === undefined, addExpense, updateExpense, deleteExpense };
 }

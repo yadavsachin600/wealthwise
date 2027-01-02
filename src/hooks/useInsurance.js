@@ -21,5 +21,5 @@ export function useInsurance(walletId) {
     await db.insurance.delete(id);
   };
 
-  return { insurance: insurance ?? [], addInsurance, updateInsurance, deleteInsurance };
+  return { insurance: insurance ?? [], loading: insurance === undefined, addInsurance, updateInsurance, deleteInsurance };
 }

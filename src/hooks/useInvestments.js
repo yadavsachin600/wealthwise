@@ -48,5 +48,5 @@ export function useInvestments(walletId) {
     });
   };
 
-  return { investments: investments ?? [], addInvestment, updateInvestment, deleteInvestment };
+  return { investments: investments ?? [], loading: investments === undefined, addInvestment, updateInvestment, deleteInvestment };
 }
